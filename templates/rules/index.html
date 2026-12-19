@@ -1,34 +1,33 @@
 {% extends "rules/_layout.html" %}
+{% block crumbs %}{% include "ui/crumb.html" with text=t.nav_rules %}{% endblock %}
 {% block heading %}{% tr "Организации-клиенты" %}{% endblock %}
+{% block desc %}<p class="page__desc">{% tr "Банки, МФО и BNPL, подключённые к платформе. У каждой — свои филиалы, пользователи и стоп-факторы." %}</p>{% endblock %}
 {% block content %}
-<div class="w-full max-w-7xl rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-    <div class="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <p class="text-sm text-zinc-600">{% tr "Банки, МФО и BNPL, подключённые к платформе. У каждой — свои филиалы, пользователи и стоп-факторы." %}</p>
-        <a href="{% url 'rules:organization_create' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> {% tr "Подключить организацию" %}
-        </a>
+<div class="card">
+    <div class="card__head">
+        <h2 class="card__title">{% tr "Организации" %}</h2>
+        <a href="{% url 'rules:organization_create' %}" class="btn btn--primary">{% icon "plus" %}{% tr "Подключить организацию" %}</a>
     </div>
-    <div class="divide-y divide-zinc-100">
+    <div class="rows">
         {% for row in rows %}
-        <a href="{% url 'rules:organization' row.organization.code %}" class="py-3 px-2 flex items-center justify-between gap-4 hover:bg-zinc-50 rounded-lg transition-colors">
-            <div class="min-w-0">
-                <div class="text-sm font-semibold text-zinc-900">{{ row.organization.name }}
-                    <span class="ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">{{ row.organization.get_type_display }}</span>
+        <a href="{% url 'rules:organization' row.organization.code %}" class="row">
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-15 font-semibold">{{ row.organization.name }}</span>
+                    {% badge row.organization.get_type_display %}
+                    {% if not row.organization.is_active %}{% tr "отключена" as off %}{% badge off "err" %}{% endif %}
+                    {% if row.draft %}{% include "rules/_badge.html" with status=row.draft.status %}{% endif %}
                 </div>
-                <div class="text-xs text-zinc-500 mt-0.5">
+                <p class="muted text-13 mt-1">
                     {% if row.organization.contract_number %}{% tr "договор" %} {{ row.organization.contract_number }}{% if row.organization.contract_date %} {% tr "от" %} {{ row.organization.contract_date|date:"d.m.Y" }}{% endif %} · {% endif %}
                     {{ row.branches }} {% tr "филиал. ·" %} {{ row.users }} {% tr "польз. ·" %}
                     {% if row.published %}{% tr "стоп-факторы v" %}{{ row.published.number }}, {{ row.rules }} {% tr "включено" %}{% else %}{% tr "стоп-факторы не опубликованы" %}{% endif %}
-                    {% if not row.organization.is_active %} · <span class="text-rose-600">{% tr "отключена" %}</span>{% endif %}
-                </div>
+                </p>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                {% if row.draft %}{% include "rules/_badge.html" with status=row.draft.status %}{% endif %}
-                <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
-            </div>
+            {% icon "chevron-right" css="muted" %}
         </a>
         {% empty %}
-        <p class="py-8 text-center text-sm text-zinc-500">{% tr "Организаций пока нет" %}</p>
+        <p class="muted text-14 text-center py-8">{% tr "Организаций пока нет" %}</p>
         {% endfor %}
     </div>
 </div>

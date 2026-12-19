@@ -1,72 +1,69 @@
 {% extends "rules/_layout.html" %}
-{% block crumbs %}<span>/</span><span>{{ organization.name }}</span>{% endblock %}
-{% block heading %}{{ organization.name }} <span class="text-base font-medium text-zinc-400">{{ organization.get_type_display }}</span>{% endblock %}
+{% block subcrumbs %}{% include "ui/crumb.html" with text=organization.name %}{% endblock %}
+{% block heading %}{{ organization.name }} {% badge organization.get_type_display %}{% endblock %}
 {% block content %}
-<div class="w-full max-w-7xl grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-    <div class="md:col-span-7 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <div class="flex items-center justify-between mb-4 gap-3 flex-wrap">
-            <h2 class="text-base font-semibold text-zinc-900">{% tr "Версии стоп-факторов" %}</h2>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <section class="card lg:col-span-7">
+        <div class="card__head">
+            <h2 class="card__title">{% tr "Версии стоп-факторов" %}</h2>
             {% if can_edit %}
                 {% if draft %}
-                <a href="{% url 'rules:version' draft.pk %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm">
-                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i> {% tr "Открыть черновик v" %}{{ draft.number }}
-                </a>
+                <a href="{% url 'rules:version' draft.pk %}" class="btn btn--primary">{% icon "pencil" %}{% tr "Открыть черновик v" %}{{ draft.number }}</a>
                 {% else %}
                 <form method="post" action="{% url 'rules:create_draft' organization.code %}">{% csrf_token %}
-                    <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm cursor-pointer">
-                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i> {% tr "Изменить стоп-факторы" %}
-                    </button>
+                    <button type="submit" class="btn btn--primary">{% icon "pencil" %}{% tr "Изменить стоп-факторы" %}</button>
                 </form>
                 {% endif %}
             {% endif %}
         </div>
-        <div class="divide-y divide-zinc-100">
+        <div class="rows">
             {% for v in versions %}
-            <div class="py-3 px-2 flex items-center justify-between gap-4">
-                <div class="min-w-0">
-                    <a href="{% url 'rules:version' v.pk %}" class="text-sm font-semibold text-zinc-900 hover:underline">{% tr "Версия" %} {{ v.number }}</a>
-                    {% include "rules/_badge.html" with status=v.status %}
-                    <div class="text-xs text-zinc-500 mt-0.5">
-                        {{ v.comment|version_comment }}
-                        {% if v.published_at %} {% tr "· опубликовал" %} {{ v.published_by|default:"—" }} {{ v.published_at|date:"d.m.Y H:i" }}{% else %} {% tr "· создал" %} {{ v.created_by|default:"—" }} {{ v.created_at|date:"d.m.Y H:i" }}{% endif %}
+            <div class="relative">
+                <a href="{% url 'rules:version' v.pk %}" class="row">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-15 font-semibold">{% tr "Версия" %} {{ v.number }}</span>
+                            {% include "rules/_badge.html" with status=v.status %}
+                        </div>
+                        <p class="muted text-13 mt-1">
+                            {{ v.comment|version_comment }}
+                            {% if v.published_at %} {% tr "· опубликовал" %} {{ v.published_by|default:"—" }} {{ v.published_at|date:"d.m.Y H:i" }}{% else %} {% tr "· создал" %} {{ v.created_by|default:"—" }} {{ v.created_at|date:"d.m.Y H:i" }}{% endif %}
+                        </p>
+                        {% if v.review_comment %}<p class="text-err text-13 mt-1">{% tr "Отклонено:" %} {{ v.review_comment }}</p>{% endif %}
                     </div>
-                    {% if v.review_comment %}<div class="text-xs text-rose-600 mt-0.5">{% tr "Отклонено:" %} {{ v.review_comment }}</div>{% endif %}
-                </div>
+                    {% if not can_edit or draft or v.status != 'archived' %}{% icon "chevron-right" css="muted" %}{% else %}<span class="w-[120px]"></span>{% endif %}
+                </a>
                 {% if can_edit and not draft and v.status == 'archived' %}
-                <form method="post" action="{% url 'rules:version_action' v.pk %}" onsubmit="return confirm('{% filter escapejs %}{% tr "Опубликовать копию версии {n}?" n=v.number %}{% endfilter %}')">{% csrf_token %}
+                <form method="post" action="{% url 'rules:version_action' v.pk %}" class="absolute right-0 top-[14px]" onsubmit="return confirm('{% filter escapejs %}{% tr "Опубликовать копию версии {n}?" n=v.number %}{% endfilter %}')">{% csrf_token %}
                     <input type="hidden" name="action" value="rollback">
-                    <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-100 transition-all shadow-sm cursor-pointer">
-                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> {% tr "Вернуть" %}
-                    </button>
+                    <button type="submit" class="btn btn--secondary btn--sm">{% icon "rotate-ccw" %}{% tr "Вернуть" %}</button>
                 </form>
                 {% endif %}
             </div>
             {% endfor %}
         </div>
-    </div>
+    </section>
 
-    <div class="md:col-span-5 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <div class="flex items-center justify-between mb-4 gap-2 flex-wrap">
-            <h2 class="text-base font-semibold text-zinc-900">{% tr "Организация" %}</h2>
-            <a href="{% if request.user.is_superuser or not show_team_link %}{% url 'team_org' organization.code %}{% else %}{% url 'team' %}{% endif %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-100"><i data-lucide="users" class="w-3.5 h-3.5"></i> {% tr "Филиалы и пользователи" %}</a>
+    <section class="card lg:col-span-5">
+        <div class="card__head">
+            <h2 class="card__title">{% tr "Организация" %}</h2>
+            <a href="{% if is_su %}{% url 'team_org' organization.code %}{% else %}{% url 'team' %}{% endif %}" class="btn btn--secondary">{% icon "users" %}{% tr "Филиалы и пользователи" %}</a>
         </div>
         {% if form %}
-        <form method="post" class="space-y-4">
+        <form method="post" class="flex flex-col gap-5">
             {% csrf_token %}
             {% include "rules/_organization_fields.html" %}
-            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm cursor-pointer">
-                <i data-lucide="save" class="w-4 h-4"></i> {% tr "Сохранить" %}
-            </button>
+            <div><button type="submit" class="btn btn--primary">{% icon "save" %}{% tr "Сохранить" %}</button></div>
         </form>
         {% else %}
-        <dl class="text-sm space-y-2">
-            <div><dt class="text-xs text-zinc-500">{% tr "Договор" %}</dt><dd>{{ organization.contract_number|default:"—" }}{% if organization.contract_date %} {% tr "от" %} {{ organization.contract_date|date:"d.m.Y" }}{% endif %}</dd></div>
-            <div><dt class="text-xs text-zinc-500">{% tr "Режимы" %}</dt><dd>{{ organization.check_modes|join:", " }}</dd></div>
-            <div><dt class="text-xs text-zinc-500">{% tr "Каналы" %}</dt><dd>{{ organization.channels|join:", " }}</dd></div>
-            <div><dt class="text-xs text-zinc-500">{% tr "Публикация с подтверждением" %}</dt><dd>{% if organization.require_review %}{% tr "да" %}{% else %}{% tr "нет" %}{% endif %}</dd></div>
+        <dl class="facts">
+            <div><dt>{% tr "Договор" %}</dt><dd>{{ organization.contract_number|default:"—" }}{% if organization.contract_date %} {% tr "от" %} {{ organization.contract_date|date:"d.m.Y" }}{% endif %}</dd></div>
+            <div><dt>{% tr "Режимы" %}</dt><dd>{% for label in mode_labels %}{% badge label css="badge--code" %}{% endfor %}</dd></div>
+            <div><dt>{% tr "Каналы" %}</dt><dd>{% for label in channel_labels %}{% badge label css="badge--code" %}{% endfor %}</dd></div>
+            <div><dt>{% tr "Публикация с подтверждением" %}</dt><dd>{% if organization.require_review %}{% tr "да" as answer %}{% badge answer "ok" %}{% else %}{% tr "нет" as answer %}{% badge answer %}{% endif %}</dd></div>
         </dl>
-        <p class="text-xs text-zinc-400 mt-4">{% tr "Договор, способы проверки и каналы меняет платформа (su)." %}</p>
+        <p class="muted text-13 mt-5 pt-5 border-t">{% tr "Договор, способы проверки и каналы меняет платформа (su)." %}</p>
         {% endif %}
-    </div>
+    </section>
 </div>
 {% endblock %}

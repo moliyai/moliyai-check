@@ -1,130 +1,72 @@
 {% load static %}<!DOCTYPE html>
-<html lang="{% if lang == 'ru' %}ru{% else %}uz{% endif %}" class="h-full bg-zinc-50 antialiased">
+<html lang="{{ t.lang_code }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% if t.auth.login %}{{ t.auth.login }}{% else %}{% tr "Вход" %}{% endif %} — Automated Onboarding</title>
-
-    <!-- Tailwind CSS -->
+    <title>{% tr "Вход" %} · MoliyAI</title>
+    {% include "ui/head_init.html" %}
+    <script>
+        // Язык: выбранный раньше (общий ключ с порталом), иначе язык браузера. Тексты рендерит сервер,
+        // поэтому другой язык — переход на ?lang= до первой отрисовки. Явный ?lang= важнее
+        (function () {
+            var lang = '{{ lang }}';
+            var url = new URL(location.href);
+            var saved = null;
+            try { saved = localStorage.getItem('lang'); } catch (e) {}
+            if ({% if request.method == 'GET' %}!url.searchParams.has('lang'){% else %}false{% endif %}) {
+                if (['ru', 'uz_lat', 'uz_cyr'].indexOf(saved) < 0) {
+                    var code = (navigator.language || '').toLowerCase();
+                    saved = code.indexOf('ru') === 0 ? 'ru' : code.indexOf('uz-cyrl') === 0 ? 'uz_cyr' : 'uz_lat';
+                }
+                if (saved !== lang) {
+                    url.searchParams.set('lang', saved);
+                    location.replace(url);
+                    return;
+                }
+            }
+            try { localStorage.setItem('lang', lang); } catch (e) {}
+        })();
+    </script>
+    <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
+    <link href="{% static 'css/theme.css' %}" rel="stylesheet">
+    <link href="{% static 'css/ui.css' %}" rel="stylesheet">
+    <!-- После компонентов: утилита в шаблоне уточняет компонент -->
     <link href="{% static 'css/tailwind.css' %}" rel="stylesheet">
-
-    <!-- Inter Font -->
-    <link href="{% static 'css/inter.css' %}" rel="stylesheet">
-
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-    </style>
+    <script src="{% static 'js/segmented.js' %}"></script>
+    <script src="{% static 'js/ui.js' %}" defer></script>
 </head>
-<body class="min-h-full flex flex-col justify-center items-center px-4 py-8 sm:py-12 bg-zinc-50/50 text-zinc-900">
+<body data-required="{{ t.field_required }}">
+<div class="login__corner">{% include "ui/switches.html" %}</div>
 
-    <!-- Language Switcher: RU | UZ (Latin) | ЎЗ (Cyrillic) -->
-    {% with nxt=request.GET.next|urlencode %}
-    <div style="position:fixed;top:1rem;right:1rem" class="inline-flex rounded-lg bg-zinc-100 p-1 border border-zinc-200 text-xs font-medium">
-        <a href="?lang=ru{% if nxt %}&next={{ nxt }}{% endif %}" class="px-2.5 py-1 rounded-md transition-all {% if lang == 'ru' %}bg-white shadow-sm font-semibold text-zinc-900{% else %}text-zinc-500 hover:text-zinc-900{% endif %}">RU</a>
-        <a href="?lang=uz_lat{% if nxt %}&next={{ nxt }}{% endif %}" class="px-2.5 py-1 rounded-md transition-all {% if lang == 'uz_lat' %}bg-white shadow-sm font-semibold text-zinc-900{% else %}text-zinc-500 hover:text-zinc-900{% endif %}">UZ</a>
-        <a href="?lang=uz_cyr{% if nxt %}&next={{ nxt }}{% endif %}" class="px-2.5 py-1 rounded-md transition-all {% if lang == 'uz_cyr' %}bg-white shadow-sm font-semibold text-zinc-900{% else %}text-zinc-500 hover:text-zinc-900{% endif %}">ЎЗ</a>
-    </div>
-    {% endwith %}
-
-    <!-- Header / Branding -->
-    <div class="w-full sm:max-w-md text-center">
-        <!-- Logo Badge -->
-        <div class="h-10 w-10 rounded-xl bg-zinc-900 mx-auto flex items-center justify-center text-white font-bold text-xl shadow-sm mb-4">
-            M
+<main class="login">
+    <div class="login__box">
+        <div class="flex flex-col items-center text-center mb-6">
+            <img src="{% static 'img/moliy-logo.png' %}" alt="MoliyAI" class="logo logo--light" width="107" height="32" style="height:32px">
+            <span class="logo logo--dark" role="img" aria-label="MoliyAI" style="height:32px"></span>
+            <h1 class="text-32 font-extrabold tracking-tight mt-6">{% tr "Вход в систему" %}</h1>
+            <p class="muted text-16 mt-2">{% tr "Проверка клиентов по КАТМ и МИБ" %}</p>
         </div>
-        <span class="inline-flex items-center rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-semibold tracking-wider text-zinc-800 border border-zinc-200/80 mb-2">
-            MoliyAI
-        </span>
-        <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900">
-            {% if t.auth.login_title %}{{ t.auth.login_title }}{% else %}{% tr "Вход в систему" %}{% endif %}
-        </h2>
-        <p class="mt-1 text-xs sm:text-sm text-zinc-500">
-            {% if t.auth.login_subtitle %}{{ t.auth.login_subtitle }}{% else %}{% tr "Проверка клиентов по КАТМ и МИБ" %}{% endif %}
-        </p>
-    </div>
 
-    <!-- Login Card Container -->
-    <div class="mt-6 w-full sm:max-w-md">
-        <div class="rounded-xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-sm space-y-5 sm:space-y-6">
-
-            <!-- Django Authentication Errors -->
-            {% if form.errors or form.non_field_errors %}
-            <div class="rounded-lg bg-rose-50 border border-rose-200 p-3.5 sm:p-4">
-                <div class="flex items-start gap-2">
-                    <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <div>
-                        <h3 class="text-xs font-semibold text-rose-800 uppercase tracking-wider">
-                            {% if t.auth.error_title %}{{ t.auth.error_title }}{% else %}{% tr "Ошибка входа" %}{% endif %}
-                        </h3>
-                        <div class="mt-1 text-xs text-rose-700 space-y-1">
-                            <p>{% tr "Неверный логин или пароль. Попробуйте ещё раз." %}</p>
-                        </div>
-                    </div>
-                </div>
+        <form method="post" action="{% url 'login' %}" class="card flex flex-col gap-5" data-validate data-busy>
+            {% csrf_token %}
+            <input type="hidden" name="lang" value="{{ lang }}">
+            {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+            <div class="field">
+                <label for="id_username" class="label">{% tr "Логин" %}</label>
+                <input type="text" id="id_username" name="username" class="input" required autofocus autocomplete="username" autocapitalize="off" spellcheck="false" value="{{ form.username.value|default:'' }}" placeholder="{% tr 'ваш логин' %}" {% if form.errors %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
             </div>
-            {% endif %}
-
-            <!-- Form -->
-            <form method="post" action="{% url 'login' %}" class="space-y-4">
-                {% csrf_token %}
-
-                <!-- Username Field -->
-                <div>
-                    <label for="id_username" class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">
-                        {% if t.auth.username %}{{ t.auth.username }}{% else %}{% tr "Логин" %}{% endif %}
-                    </label>
-                    <input
-                        type="text"
-                        name="username"
-                        id="id_username"
-                        required
-                        autocomplete="username"
-                        class="block w-full rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 sm:py-2 text-sm text-zinc-900 shadow-sm placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 transition"
-                        placeholder="{% tr 'ваш логин' %}"
-                    >
-                </div>
-
-                <!-- Password Field -->
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label for="id_password" class="block text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                            {% if t.auth.password %}{{ t.auth.password }}{% else %}{% tr "Пароль" %}{% endif %}
-                        </label>
-                    </div>
-                    <input
-                        type="password"
-                        name="password"
-                        id="id_password"
-                        required
-                        autocomplete="current-password"
-                        class="block w-full rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 sm:py-2 text-sm text-zinc-900 shadow-sm placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 transition"
-                        placeholder="••••••••••••"
-                    >
-                </div>
-
-                <!-- Redirect parameter if redirected from protected view -->
-                {% if request.GET.next %}
-                    <input type="hidden" name="next" value="{{ request.GET.next }}">
-                {% endif %}
-
-                <!-- Submit Button -->
-                <div class="pt-2">
-                    <button
-                        type="submit"
-                        class="w-full inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2.5 sm:py-2 text-sm font-semibold text-white shadow-sm hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 active:scale-[0.99] transition duration-150"
-                    >
-                        {% if t.auth.submit_btn %}{{ t.auth.submit_btn }}{% else %}{% tr "Войти" %}{% endif %}
-                    </button>
-                </div>
-            </form>
-
-        </div>
-
-        <!-- Footer / Support Note -->
-        <p class="mt-6 text-center text-xs text-zinc-500">
-            Protected by MoliyAI Security
-        </p>
+            <div class="field">
+                <label for="id_password" class="label">{% tr "Пароль" %}</label>
+                {% include "ui/password.html" with id="id_password" name="password" autocomplete="current-password" required=True %}
+                {% if form.errors %}<p class="field-error" id="login-error" role="alert">{% tr "Неверный логин или пароль" %}</p>{% endif %}
+            </div>
+            <button type="submit" class="btn btn--primary btn--lg btn--block">
+                <span class="btn__idle">{% tr "Войти" %}</span>
+                <span class="btn__busy">{% include "ui/spinner.html" %}{% tr "Вход…" %}</span>
+            </button>
+        </form>
+        <p class="muted text-13 text-center mt-6">{% tr "Защищено MoliyAI Security" %}</p>
     </div>
-
+</main>
 </body>
 </html>

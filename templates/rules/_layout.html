@@ -1,34 +1,4 @@
 {% extends "base.html" %}
-{% load static %}
-
+{# Стоп-факторы: общие крошки «Стоп-факторы › …» для страниц раздела и «Команды» #}
 {% block title %}{% tr "Правила — Automated Onboarding" %}{% endblock %}
-
-{% block header_badge %}
-<div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-600">
-    <i data-lucide="{% if is_auditor %}history{% else %}sliders-horizontal{% endif %}" class="w-3.5 h-3.5 text-zinc-800"></i> {% if is_auditor %}{% tr "Журнал действий" %}{% else %}{% tr "Стоп-факторы и настройки" %}{% endif %}
-</div>
-{% endblock %}
-
-{% block nav_links %}
-{% if not is_auditor %}<a href="{% url 'portal:main' %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-200/70 transition-all">
-    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-zinc-500"></i><span>{% tr "Портал" %}</span>
-</a>{% endif %}
-{% if show_team_link %}<a href="{% url 'team' %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-200/70 transition-all">
-    <i data-lucide="users" class="w-3.5 h-3.5 text-zinc-500"></i><span>{% tr "Команда" %}</span>
-</a>
-<a href="{% url 'rules:index' %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-200/70 transition-all">
-    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-zinc-500"></i><span>{% tr "Стоп-факторы" %}</span>
-</a>{% endif %}
-{% if is_auditor %}<a href="{% url 'profile' %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-200/70 transition-all"><i data-lucide="user-circle" class="w-3.5 h-3.5 text-zinc-500"></i><span>{{ request.user.username }}</span></a>{% endif %}
-<a href="{% url 'rules:audit' %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-200/70 transition-all">
-    <i data-lucide="history" class="w-3.5 h-3.5 text-zinc-500"></i><span>{% tr "Аудит" %}</span>
-</a>
-{% endblock %}
-
-{% block header_title %}
-<nav class="text-xs text-zinc-500 flex items-center gap-1.5 flex-wrap mb-1">
-    {% if is_auditor %}<span>{% tr "Журнал действий" %}</span>{% elif request.user.is_superuser or not show_team_link %}<a href="{% url 'rules:index' %}" class="hover:text-zinc-900">{% tr "Организации" %}</a>{% else %}<span>{% tr "Стоп-факторы" %}</span>{% endif %}
-    {% block crumbs %}{% endblock %}
-</nav>
-<h1 class="text-3xl font-bold tracking-tight text-zinc-900">{% block heading %}{% tr "Правила" %}{% endblock %}</h1>
-{% endblock %}
+{% block crumbs %}{% url 'rules:index' as rules_url %}{% include "ui/crumb.html" with text=t.nav_rules url=rules_url %}{% block subcrumbs %}{% endblock %}{% endblock %}

@@ -4,14 +4,13 @@ from django import template
 from django.utils.html import conditional_escape
 from django.utils.safestring import mark_safe
 
+from apps.common.status import verdict_tone
 from apps.common.ui import tr
-from apps.portal.presenters import BADGE_CLASSES
 
 register = template.Library()
 
 RESULT_COLORS = {
-    "Отказ": "text-rose-700", "Ручная проверка": "text-amber-700", "Пройдено": "text-emerald-700",
-    "Исключение": "text-blue-700",
+    "Отказ": "text-err", "Ручная проверка": "text-warn", "Пройдено": "text-ok", "Исключение": "text-ok",
 }
 
 
@@ -38,8 +37,9 @@ def spaced(value):
 
 
 @register.filter
-def badge_classes(color):
-    return BADGE_CLASSES.get(color, BADGE_CLASSES["zinc"])
+def policy_tone(policy):
+    """Тон итогового решения (VerdictPolicy)"""
+    return verdict_tone(policy.api_code, policy.badge)
 
 
 @register.filter

@@ -1,0 +1,8 @@
+{# Страницы списка: {% include "ui/pager.html" with page=reports %} внутри [data-paged], листает static/js/paged-list.js #}
+<div class="pager" {% if not page.has_other_pages %}hidden{% endif %}>
+    <span data-part="page" aria-live="polite" aria-atomic="true">{{ t.page_label }} {{ page.number }} {{ t.page_of }} {{ page.paginator.num_pages }}</span>
+    <div class="flex gap-2" data-part="nav">
+        {% if page.has_previous %}<a class="btn btn--secondary" href="{% querystring page=page.previous_page_number %}#{{ anchor }}">{{ t.prev_page }}</a>{% else %}<span class="btn" aria-disabled="true">{{ t.prev_page }}</span>{% endif %}
+        {% if page.has_next %}<a class="btn btn--secondary" href="{% querystring page=page.next_page_number %}#{{ anchor }}">{{ t.next_page }}</a>{% else %}<span class="btn" aria-disabled="true">{{ t.next_page }}</span>{% endif %}
+    </div>
+</div>

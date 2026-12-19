@@ -19,7 +19,7 @@
     };
     const NO_VALUE_OPS = ['is_null', 'is_not_null', 'is_empty', 'not_empty'];
     const NUMBER_TYPES = ['number', 'money', 'days'];
-    const INPUT = 'text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white';
+    const INPUT = 'input input--sm';
 
     let catalog = {metrics: [], params: [], param_values: {}, rules: [], dictionaries: [], dictionary_names: {},
         labels: {ops: {}, simple_ops: [], params: {}, values: {}, units: {}, results: {}}};
@@ -57,7 +57,7 @@
     }
 
     function metricSelect(value, onChange, {allowSelf = false, withResults = true, selfLabel = null} = {}) {
-        const select = el('select', {class: INPUT + ' max-w-sm', onchange: e => onChange(e.target.value)});
+        const select = el('select', {class: INPUT + ' max-w-[min(384px,100%)]', onchange: e => onChange(e.target.value)});
         select.append(el('option', {value: ''}, allowSelf ? `(${selfLabel || T('значение этого фактора')})` : T('— что проверяем —')));
         for (const [source, key] of Object.entries(SOURCE_KEYS)) {
             const label = T(key);
@@ -79,7 +79,7 @@
     /* Параметры метрики: «Какие кредиты», «За период, дней»… */
     function paramsEditor(code, params, onChange) {
         const metric = metricByCode(code);
-        const box = el('span', {class: 'inline-flex flex-wrap items-center gap-2'});
+        const box = el('span', {class: 'inline-flex flex-wrap items-center gap-2 min-w-0 max-w-full'});
         if (!metric) return box;
         for (const [name, schema] of Object.entries(metric.params || {})) {
             const info = catalog.labels.params[name] || {};
@@ -104,22 +104,22 @@
                 input.value = current ?? 'manual';
                 if (current === undefined) params[name] = 'manual';
             } else if (schema.type === 'boolean') {
-                input = el('input', {type: 'checkbox', class: 'w-4 h-4 accent-zinc-900', onchange: e => set(e.target.checked)});
+                input = el('input', {type: 'checkbox', onchange: e => set(e.target.checked)});
                 input.checked = !!current;
             } else if (name === 'levels') {
                 input = el('select', {class: INPUT, onchange: e => set(e.target.value ? [Number(e.target.value)] : '')},
                     [el('option', {value: ''}, T('любые')), el('option', {value: '1'}, T('ключевые')), el('option', {value: '2'}, T('второстепенные'))]);
                 input.value = (current || [])[0] ?? '';
             } else if (schema.type === 'array') {
-                input = el('input', {type: 'text', class: INPUT + ' w-40', placeholder: T('через запятую'),
+                input = el('input', {type: 'text', class: INPUT + ' w-[160px]', placeholder: T('через запятую'),
                     value: (current || []).join(', '), onchange: e => set(parseList(e.target.value))});
             } else if (schema.type === 'integer') {
-                input = el('input', {type: 'number', class: INPUT + ' w-20', placeholder: T('по умолч.'), value: current ?? '',
+                input = el('input', {type: 'number', class: INPUT + ' w-[96px]', placeholder: T('по умолч.'), value: current ?? '',
                     onchange: e => set(e.target.value === '' ? '' : Number(e.target.value))});
             } else {
-                input = el('input', {type: 'text', class: INPUT + ' w-32', value: current ?? '', onchange: e => set(e.target.value)});
+                input = el('input', {type: 'text', class: INPUT + ' w-[128px]', value: current ?? '', onchange: e => set(e.target.value)});
             }
-            box.append(el('label', {class: 'inline-flex items-center gap-1 text-[11px] text-zinc-500'}, [label, input]));
+            box.append(el('label', {class: 'check text-13'}, [label, input]));
         }
         return box;
     }
@@ -132,7 +132,7 @@
 
     /* Значение сравнения: по типу метрики — да/нет, выбор из вариантов, число с единицей или текст */
     function valueEditor(node, type, code, onChange, allowThreshold) {
-        const box = el('span', {class: 'inline-flex items-center gap-1.5 flex-wrap'});
+        const box = el('span', {class: 'inline-flex items-center gap-2 flex-wrap min-w-0 max-w-full'});
         const variants = catalog.labels.values[code];
         const draw = () => {
             box.innerHTML = '';
@@ -154,7 +154,7 @@
             }
             if (!NUMBER_TYPES.includes(type)) {
                 const list = Array.isArray(node.value);
-                box.append(el('input', {type: 'text', class: INPUT + ' w-40', placeholder: list ? T('через запятую') : '',
+                box.append(el('input', {type: 'text', class: INPUT + ' w-[160px]', placeholder: list ? T('через запятую') : '',
                     value: list ? node.value.join(', ') : (node.value ?? ''),
                     onchange: e => { node.value = list || ['in', 'not_in', 'starts_with', 'subset_of', 'not_subset_of', 'intersects', 'not_intersects'].includes(node.op) && e.target.value.includes(',') ? parseList(e.target.value) : e.target.value; onChange(); }}));
                 return;
@@ -162,21 +162,21 @@
             const mode = valueMode(node);
             if (mode === 'number') {
                 if (typeof node.value !== 'number') node.value = 0;
-                box.append(el('input', {type: 'text', inputmode: 'decimal', class: INPUT + ' w-32 text-right font-mono',
+                box.append(el('input', {type: 'text', inputmode: 'decimal', class: INPUT + ' w-[128px] text-right mono',
                     value: formatNumber(node.value), onchange: e => { node.value = parseNumber(e.target.value); e.target.value = formatNumber(node.value); onChange(); }}));
-                box.append(el('span', {class: 'text-[11px] text-zinc-500'}, unitOf(type)));
+                box.append(el('span', {class: 'text-13 text-muted'}, unitOf(type)));
             } else if (mode === 'param') {
                 const select = el('select', {class: INPUT, onchange: e => { node.value.param = e.target.value; onChange(); draw(); }},
                     catalog.params.map(p => el('option', {value: p}, `${p} (${formatNumber(catalog.param_values[p])})`)));
                 select.value = node.value.param;
-                box.append(select, '×', el('input', {type: 'number', step: 'any', class: INPUT + ' w-16', value: node.value.mul ?? 1,
+                box.append(select, '×', el('input', {type: 'number', step: 'any', class: INPUT + ' w-[72px]', value: node.value.mul ?? 1,
                     onchange: e => { const n = Number(e.target.value); if (n === 1) delete node.value.mul; else node.value.mul = n; onChange(); }}));
             } else {
-                box.append(el('span', {class: 'text-xs text-zinc-700'}, T('порога фактора')));
+                box.append(el('span', {class: 'text-13'}, T('порога фактора')));
             }
             const modes = [['number', T('число')], ['param', T('из общих значений')]];
             if (allowThreshold) modes.push(['threshold', T('порог фактора')]);
-            const modeSelect = el('select', {class: INPUT + ' text-zinc-500', title: T('Откуда берётся число'), onchange: e => {
+            const modeSelect = el('select', {class: INPUT + ' text-muted-2', title: T('Откуда берётся число'), onchange: e => {
                 node.value = {number: 0, param: {param: catalog.params[0] || ''}, threshold: {ref: 'threshold'}}[e.target.value];
                 onChange(); draw();
             }}, modes.map(([v, l]) => el('option', {value: v}, l)));
@@ -197,7 +197,7 @@
     }
 
     function leafEditor(node, onChange, ctx) {
-        const row = el('div', {class: 'flex flex-wrap items-center gap-1.5'});
+        const row = el('div', {class: 'flex flex-wrap items-center gap-2 min-w-0'});
         const draw = () => {
             row.innerHTML = '';
             const code = node.metric || node.fact || '';
@@ -233,8 +233,8 @@
         const negated = 'not' in node;
         const inner = negated ? node.not : node;
         const key = 'any' in inner ? 'any' : 'all';
-        const box = el('div', {class: 'border border-zinc-200 rounded-lg p-2 space-y-1.5 bg-zinc-50/50'});
-        const head = el('div', {class: 'flex items-center gap-2 flex-wrap text-xs text-zinc-600'});
+        const box = el('div', {class: 'box flex flex-col gap-3'});
+        const head = el('div', {class: 'flex items-center gap-2 flex-wrap text-13 text-text-2'});
         const keySelect = el('select', {class: INPUT, onchange: e => {
             const items = inner[key];
             delete inner[key];
@@ -242,32 +242,32 @@
             onChange(); rerender();
         }}, [el('option', {value: 'all'}, T('выполнены ВСЕ условия')), el('option', {value: 'any'}, T('выполнено ХОТЯ БЫ ОДНО'))]);
         keySelect.value = key;
-        const not = el('input', {type: 'checkbox', class: 'w-4 h-4 accent-zinc-900', onchange: e => {
+        const not = el('input', {type: 'checkbox', onchange: e => {
             if (e.target.checked) replace(node, {not: {...inner}}); else replace(node, {...node.not});
             onChange(); rerender();
         }});
         not.checked = negated;
         head.append(el('span', {}, T('Если')), keySelect,
-            el('label', {class: 'inline-flex items-center gap-1 text-[11px] text-zinc-500', title: T('Условие наоборот')}, [not, T('наоборот')]));
-        if (onRemove) head.append(el('button', {type: 'button', class: 'ml-auto text-[11px] text-zinc-400 hover:text-rose-600 cursor-pointer', onclick: onRemove}, T('убрать')));
+            el('label', {class: 'check text-13', title: T('Условие наоборот')}, [not, T('наоборот')]));
+        if (onRemove) head.append(el('button', {type: 'button', class: 'text-btn text-btn--danger ml-auto text-13', onclick: onRemove}, T('убрать')));
         box.append(head);
 
-        const list = el('div', {class: 'space-y-1.5 pl-3 border-l-2 border-zinc-200'});
+        const list = el('div', {class: 'flex flex-col gap-2 pl-3 border-l-2'});
         inner[key].forEach((child, index) => {
             const remove = () => { inner[key].splice(index, 1); onChange(); rerender(); };
             if ('all' in child || 'any' in child || 'not' in child) {
                 list.append(groupEditor(child, onChange, ctx, remove));
             } else {
-                list.append(el('div', {class: 'flex items-start gap-1.5'}, [leafEditor(child, onChange, ctx),
-                    el('button', {type: 'button', class: 'text-zinc-400 hover:text-rose-600 text-sm px-1 cursor-pointer', title: T('Убрать условие'), onclick: remove}, '×')]));
+                list.append(el('div', {class: 'flex items-start gap-2'}, [leafEditor(child, onChange, ctx),
+                    el('button', {type: 'button', class: 'text-btn text-btn--danger leading-[34px] px-1', title: T('Убрать условие'), onclick: remove}, '×')]));
             }
         });
         box.append(list);
         box.append(el('div', {class: 'flex gap-3 pl-3'}, [
-            el('button', {type: 'button', class: 'text-[11px] text-zinc-600 hover:text-zinc-900 cursor-pointer', onclick: () => {
+            el('button', {type: 'button', class: 'text-btn text-13', onclick: () => {
                 inner[key].push(newLeaf(ctx)); onChange(); rerender();
             }}, T('+ ещё условие')),
-            el('button', {type: 'button', class: 'text-[11px] text-zinc-600 hover:text-zinc-900 cursor-pointer', onclick: () => {
+            el('button', {type: 'button', class: 'text-btn text-13', onclick: () => {
                 inner[key].push({any: [newLeaf(ctx)]}); onChange(); rerender();
             }}, T('+ группа условий')),
         ]));
@@ -292,9 +292,9 @@
         const ctx = {allowSelf: false, withResults: true, selfType: () => 'number', ...options};
         container.innerHTML = '';
         if (!node || !Object.keys(node).length) {
-            container.append(el('div', {class: 'flex items-center gap-2 text-xs text-zinc-500'}, [
+            container.append(el('div', {class: 'flex items-center gap-2 text-14 text-muted'}, [
                 T('Без условия — срабатывает всегда.'),
-                el('button', {type: 'button', class: 'text-zinc-900 underline cursor-pointer', onclick: () => {
+                el('button', {type: 'button', class: 'link', onclick: () => {
                     replace(node, {all: [newLeaf(ctx)]});
                     onChange(); mountCondition(container, node, onChange, options);
                 }}, T('Добавить условие')),

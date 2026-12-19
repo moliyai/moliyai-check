@@ -1,0 +1,20 @@
+{# Ход проверки: шаги переключает static/js/verify.js по статусу проверки #}
+<div id="verify-progress" class="progress" role="status" aria-live="polite" hidden>
+    <div class="progress__head"><span>{{ t.progress_title }}</span><span class="progress__pct" aria-hidden="true">0%</span></div>
+    <div class="progress__bar" role="progressbar" aria-label="{{ t.progress_title }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress__fill"></div></div>
+    {% for m in modes %}
+    <ol class="progress__steps" data-steps="{{ m.code }}" hidden>
+        {% for label in m.steps %}
+        <li class="step" data-state="pending">
+            <span class="step__icon" aria-hidden="true">
+                <span class="step__ring"></span>
+                <span class="step__spin"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="8" stroke-opacity=".2"/><path d="M10 2a8 8 0 0 1 8 8" stroke-linecap="round"/></svg></span>
+                <span class="step__dot step__dot--done"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+                <span class="step__dot step__dot--error"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path pathLength="1" d="M7 7l10 10M17 7 7 17"/></svg></span>
+            </span>
+            <span>{{ label }}</span>
+        </li>
+        {% endfor %}
+    </ol>
+    {% endfor %}
+</div>

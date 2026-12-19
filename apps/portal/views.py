@@ -1,6 +1,7 @@
 import uuid
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.core.paginator import Paginator
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
@@ -21,6 +22,23 @@ KEPT_FIELDS = (
     "pinfl", "passport_series", "passport_number", "mrz", "phone_number", "address", "credit_amount",
     "credit_end_date", "client_type",
 )
+
+
+MODE_ICONS = {CheckMode.KATM_UPLOAD: "file-text", CheckMode.KATM_LOADER: "credit-card", CheckMode.MIB_ONLY: "shield-check"}
+# Подпись вкладки, когда полная не помещается
+MODE_SHORT = {CheckMode.KATM_LOADER: "mode_katm_loader"}
+# Шаги хода проверки: по одному на статусы «в очереди», «МИБ и КАТМ», «расчёт», «готово» (static/js/verify.js)
+MODE_STEPS = {
+    CheckMode.KATM_UPLOAD: ("step_upload", "step_read_report", "step_factors", "step_result"),
+    CheckMode.KATM_LOADER: ("step_request", "step_load_all", "step_factors", "step_result"),
+    CheckMode.MIB_ONLY: ("step_request", "step_load_mib", "step_factors", "step_result"),
+}
+
+
+def mode_view(mode, t):
+    label = t[f"tab_{mode}"]
+    return {"code": mode, "label": label, "short": t[MODE_SHORT[mode]] if mode in MODE_SHORT else label,
+            "icon": MODE_ICONS[mode], "steps": [t[key] for key in MODE_STEPS[mode]]}
 
 
 def pick_org(organizations, code):
@@ -90,15 +108,19 @@ def main(request):
     items, filters = services.history(request, request.user)
     page = Paginator(items, HISTORY_PAGE_SIZE).get_page(request.GET.get("page"))
 
+    max_mb = str(settings.KATM_PDF_MAX_SIZE // 1024 ** 2)
     context = {
         "t": t,
         "lang": lang,
         "organizations": [{"code": o.code, "name": o.name} for o in organizations],
         "organization": organization,
-        "modes": [{"code": m, "label": t[f"tab_{m}"]} for m in modes],
+        "modes": [mode_view(m, t) for m in modes],
         "active_mode": active_mode,
         "form": form,
-        "error": t.get(error, error) if error else None,
+        "error": t.get(error, error).replace("{mb}", max_mb) if error else None,
+        "max_file_size": settings.KATM_PDF_MAX_SIZE,
+        "max_file_text": t["max_file_size"].replace("{mb}", max_mb),
+        "err_file_size": t["err_file_too_large"].replace("{mb}", max_mb),
         "can_run": can_run_checks(request.user),
         "shown": shown,
         "reports": page,

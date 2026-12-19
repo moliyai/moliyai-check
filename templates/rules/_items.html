@@ -1,85 +1,75 @@
 {% load humanize_extra %}
-<div class="flex items-center justify-between mb-4 gap-3 flex-wrap">
-    <p class="text-sm text-zinc-600 max-w-3xl">
+<div class="card__head">
+    <p class="muted text-14 flex-1 min-w-[240px] max-w-[760px]">
         {% if tab == 'rules' %}{% tr "Каждый стоп-фактор проверяет одну вещь о клиенте и даёт результат:" %} <b>{% tr "пройдено" %}</b>, <b>{% tr "отказ" %}</b> {% tr "или" %} <b>{% tr "ручная проверка" %}</b>{% tr ". Выключенный фактор не проверяется. Числа можно поменять прямо здесь — кнопка «Изменить числа»." %}
         {% elif tab == 'exceptions' %}{% tr "Исключения смягчают результат: например, старому клиенту с давно погашенной просрочкой отказ по S-6 заменяется на «исключение»." %}
         {% else %}{% tr "Итоговое решение по клиенту выбирается сверху вниз: берётся первое подходящее. Последнее — «во всех остальных случаях»." %}{% endif %}
     </p>
     {% if editable %}
-    <a href="{% url 'rules:item_new' version.pk tab %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm">
-        <i data-lucide="plus" class="w-3.5 h-3.5"></i> {% if tab == 'rules' %}{% tr "Добавить стоп-фактор" %}{% elif tab == 'exceptions' %}{% tr "Добавить исключение" %}{% else %}{% tr "Добавить решение" %}{% endif %}
-    </a>
+    <a href="{% url 'rules:item_new' version.pk tab %}" class="btn btn--primary">{% icon "plus" %}{% if tab == 'rules' %}{% tr "Добавить стоп-фактор" %}{% elif tab == 'exceptions' %}{% tr "Добавить исключение" %}{% else %}{% tr "Добавить решение" %}{% endif %}</a>
     {% endif %}
 </div>
 
-<div class="space-y-3">
+<div class="flex flex-col gap-3">
     {% for item in items %}
-    <div id="{{ tab|slice:':-1' }}-{{ item.obj.pk }}" class="p-4 rounded-xl border {% if item.obj.is_enabled %}border-zinc-200 bg-white{% else %}border-zinc-200 bg-zinc-50 opacity-60{% endif %}">
+    <div id="{{ tab|slice:':-1' }}-{{ item.obj.pk }}" class="box {% if not item.obj.is_enabled %}box--off{% endif %}">
         <div class="flex items-start justify-between gap-4 flex-wrap">
-            <div class="min-w-0 flex-1 space-y-1.5" style="min-width: 16rem">
+            <div class="flex-1 min-w-[240px]">
                 <div class="flex items-center gap-2 flex-wrap">
                     {% if tab == 'verdicts' %}
-                    <span class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-zinc-100 text-zinc-700 border border-zinc-200">{{ forloop.counter }}</span>
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ item.obj.badge|badge_classes }}">{{ item.title }}</span>
+                    {% badge forloop.counter css="badge--code" %}{% status_badge item.title item.obj|policy_tone %}
                     {% else %}
-                    <span class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-zinc-100 text-zinc-700 border border-zinc-200">{{ item.obj.code }}</span>
-                    <span class="text-sm font-semibold text-zinc-900">{{ item.title }}</span>
-                    {% if tab == 'rules' %}
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border {% if item.obj.level == 1 %}bg-rose-50 text-rose-700 border-rose-200{% elif item.obj.level == 2 %}bg-amber-50 text-amber-700 border-amber-200{% else %}bg-zinc-100 text-zinc-600 border-zinc-200{% endif %}" title="{{ item.level_hint }}">{{ item.level }}</span>
-                    {% endif %}
+                    {% badge item.obj.code css="badge--code" %}
+                    <span class="text-15 font-semibold">{{ item.title }}</span>
+                    {% if tab == 'rules' %}<span class="badge badge--pill {% if item.obj.level == 1 %}tone-err{% elif item.obj.level == 2 %}tone-warn{% else %}tone-none{% endif %}" title="{{ item.level_hint }}">{{ item.level }}</span>{% endif %}
                     {% endif %}
                 </div>
-                {% if item.human.lines %}
-                {% for line in item.human.lines %}<p class="text-sm text-zinc-800">{{ line|result_words }}</p>{% endfor %}
-                {% else %}
-                <p class="text-sm text-zinc-800">{{ item.human.main|result_words }}</p>
-                {% endif %}
+                <div class="text-14 mt-2">
+                    {% if item.human.lines %}{% for line in item.human.lines %}<p>{{ line|result_words }}</p>{% endfor %}{% else %}<p>{{ item.human.main|result_words }}</p>{% endif %}
+                </div>
                 {% if item.human.details %}
-                <details class="text-xs text-zinc-500">
-                    <summary class="cursor-pointer hover:text-zinc-800">{% tr "подробнее" %}</summary>
-                    <ul class="mt-1 space-y-0.5 list-disc list-inside">{% for d in item.human.details %}<li>{{ d }}</li>{% endfor %}</ul>
+                <details class="text-13 mt-2">
+                    <summary class="text-btn">{% tr "подробнее" %}</summary>
+                    <ul class="muted mt-1 list-disc list-inside">{% for d in item.human.details %}<li>{{ d }}</li>{% endfor %}</ul>
                 </details>
                 {% endif %}
 
                 {% if tab == 'rules' and editable and item.slots %}
-                <details class="text-xs">
-                    <summary class="cursor-pointer inline-flex items-center gap-1 text-zinc-700 hover:text-zinc-900 font-medium"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> {% tr "Изменить числа" %}</summary>
-                    <form method="post" action="{% url 'rules:rule_numbers' version.pk item.obj.pk %}" class="mt-2 p-3 rounded-lg bg-zinc-50 border border-zinc-200 space-y-2">
+                <details class="text-13 mt-2">
+                    <summary class="text-btn">{% tr "Изменить числа" %}</summary>
+                    <form method="post" action="{% url 'rules:rule_numbers' version.pk item.obj.pk %}" class="panel flex flex-col gap-3 mt-3">
                         {% csrf_token %}
                         {% for slot in item.slots %}
-                        <label class="flex items-center gap-2 flex-wrap">
-                            <span class="text-zinc-600 flex-1">{{ slot.label }}</span>
-                            <input type="text" inputmode="decimal" name="{{ slot.path }}" value="{{ slot.value|spaced }}" class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-40 font-mono text-right">
-                            <span class="text-zinc-500 w-10">{{ slot.unit }}</span>
+                        <label class="flex items-center gap-3 flex-wrap">
+                            <span class="flex-1 min-w-[160px]">{{ slot.label }}</span>
+                            <input type="text" inputmode="decimal" name="{{ slot.path }}" value="{{ slot.value|spaced }}" class="input input--sm mono w-[160px] text-right">
+                            <span class="muted w-10">{{ slot.unit }}</span>
                         </label>
                         {% endfor %}
-                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 cursor-pointer">{% tr "Сохранить числа" %}</button>
+                        <div><button type="submit" class="btn btn--primary btn--sm">{% tr "Сохранить числа" %}</button></div>
                     </form>
                 </details>
                 {% endif %}
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center flex-wrap gap-2">
                 {% if editable %}
-                <form method="post" action="{% url 'rules:item_toggle' version.pk tab item.obj.pk %}">{% csrf_token %}
-                    <button type="submit" title="{% if item.obj.is_enabled %}{% tr 'Выключить' %}{% else %}{% tr 'Включить' %}{% endif %}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium transition-all cursor-pointer {% if item.obj.is_enabled %}bg-emerald-50 text-emerald-700 border-emerald-200{% else %}bg-zinc-100 text-zinc-500 border-zinc-200{% endif %}">
-                        <i data-lucide="{% if item.obj.is_enabled %}toggle-right{% else %}toggle-left{% endif %}" class="w-4 h-4"></i>{% if item.obj.is_enabled %}{% tr "Включено" %}{% else %}{% tr "Выключено" %}{% endif %}
-                    </button>
+                <form method="post" action="{% url 'rules:item_toggle' version.pk tab item.obj.pk %}" class="flex items-center gap-2 mr-2">{% csrf_token %}
+                    <span class="muted text-13">{% if item.obj.is_enabled %}{% tr "Включено" %}{% else %}{% tr "Выключено" %}{% endif %}</span>
+                    <button type="submit" role="switch" aria-checked="{% if item.obj.is_enabled %}true{% else %}false{% endif %}" class="switch" aria-label="{{ item.title }}" title="{% if item.obj.is_enabled %}{% tr 'Выключить' %}{% else %}{% tr 'Включить' %}{% endif %}"></button>
                 </form>
-                <a href="{% url 'rules:item_edit' version.pk tab item.obj.pk %}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-100" title="{% tr 'Открыть конструктор' %}">
-                    <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> {% tr "Настроить" %}
-                </a>
+                <a href="{% url 'rules:item_edit' version.pk tab item.obj.pk %}" class="btn btn--secondary btn--sm" title="{% tr 'Открыть конструктор' %}">{% icon "settings-2" %}{% tr "Настроить" %}</a>
                 <form method="post" action="{% url 'rules:item_delete' version.pk tab item.obj.pk %}" onsubmit="return confirm('{% filter escapejs %}{% tr "Удалить «{name}»?" name=item.title %}{% endfilter %}')">{% csrf_token %}
-                    <button type="submit" class="p-1 rounded-md text-zinc-400 hover:text-rose-600 cursor-pointer" title="{% tr 'Удалить' %}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    <button type="submit" class="icon-btn icon-btn--sm icon-btn--danger" aria-label="{% tr 'Удалить' %}" title="{% tr 'Удалить' %}">{% icon "trash-2" %}</button>
                 </form>
                 {% else %}
-                <span class="text-xs {% if item.obj.is_enabled %}text-emerald-700{% else %}text-zinc-400{% endif %}">{% if item.obj.is_enabled %}{% tr "Включено" %}{% else %}{% tr "Выключено" %}{% endif %}</span>
-                <a href="{% url 'rules:item_edit' version.pk tab item.obj.pk %}" class="text-xs text-zinc-600 hover:text-zinc-900 underline">{% tr "открыть" %}</a>
+                {% if item.obj.is_enabled %}{% tr "Включено" as label %}{% status_badge label "ok" %}{% else %}{% tr "Выключено" as label %}{% status_badge label %}{% endif %}
+                <a href="{% url 'rules:item_edit' version.pk tab item.obj.pk %}" class="btn btn--secondary btn--sm">{{ t.history_open }}</a>
                 {% endif %}
             </div>
         </div>
     </div>
     {% empty %}
-    <p class="py-8 text-center text-sm text-zinc-500">{% tr "Пока пусто" %}</p>
+    <p class="muted text-14 text-center py-8">{% tr "Пока пусто" %}</p>
     {% endfor %}
 </div>

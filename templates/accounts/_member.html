@@ -1,0 +1,5 @@
+<span class="text-15 font-semibold">{{ m.user.get_full_name|default:m.user.username }}</span>
+<span class="mono muted text-13">{{ m.user.username }}</span>
+{% badge m.get_role_display m.role|tone %}
+{% if m.branch %}{% badge m.branch.title icon_name="building-2" %}{% endif %}
+{% if not m.user.is_active %}{% tr "доступ закрыт" as closed %}{% badge closed "err" %}{% endif %}

@@ -1,42 +1,24 @@
-"""Подготовка проверки к показу в шаблоне: тексты на нужном языке и классы бейджей."""
+"""Подготовка проверки к показу в шаблоне: тексты на нужном языке и тона статусов."""
 from apps.common.choices import FactorResult
 from apps.common.i18n import localized
+from apps.common.status import call_tone, tone, verdict_tone
 
-BADGE_CLASSES = {
-    "rose": "bg-rose-50 text-rose-700 border-rose-200",
-    "amber": "bg-amber-50 text-amber-700 border-amber-200",
-    "blue": "bg-blue-50 text-blue-700 border-blue-200",
-    "emerald": "bg-emerald-50 text-emerald-700 border-emerald-200",
-    "zinc": "bg-zinc-100 text-zinc-700 border-zinc-200",
-}
-
-# результат: (иконка, цвет, ключ перевода)
-RESULT_STYLE = {
-    FactorResult.PASS: ("✅", "emerald", "pass"),
-    FactorResult.EXCEPTION: ("✅", "blue", "exception_label"),
-    FactorResult.REJECT: ("❌", "rose", "fail"),
-    FactorResult.MANUAL: ("⚠️", "amber", "manual_review"),
-    FactorResult.SKIPPED: ("➖", "zinc", "skipped"),
-    FactorResult.NOT_APPLICABLE: ("➖", "zinc", "not_applicable"),
-}
-
-STATUS_STYLE = {
-    "queued": "zinc",
-    "mib": "blue",
-    "katm": "blue",
-    "evaluating": "blue",
-    "done": "emerald",
-    "error": "rose",
+RESULT_LABELS = {
+    FactorResult.PASS: "pass",
+    FactorResult.EXCEPTION: "exception_label",
+    FactorResult.REJECT: "fail",
+    FactorResult.MANUAL: "manual_review",
+    FactorResult.SKIPPED: "skipped",
+    FactorResult.NOT_APPLICABLE: "not_applicable",
 }
 
 
 def factor_view(row, t, lang):
-    icon, color, label_key = RESULT_STYLE.get(row.result, ("➖", "zinc", "no_data"))
     value = localized(row.value_display, lang)
     reason = localized(row.reason, lang) if row.reason else ""
     if reason == value:
         reason = ""
-    label = t.get(label_key, row.result)
+    label = t.get(RESULT_LABELS.get(row.result, "no_data"), row.result)
     if row.result == FactorResult.EXCEPTION and row.exception_code:
         label = f"{label} {row.exception_code}"
     return {
@@ -47,13 +29,11 @@ def factor_view(row, t, lang):
         "threshold": localized(row.threshold_display, lang) if row.threshold_display else "",
         "reason": reason,
         "result": row.result,
-        "icon": icon,
         "label": label,
-        "classes": BADGE_CLASSES[color],
+        "tone": tone(row.result),
     }
 
 
-CALL_COLORS = {"ok": "emerald", "skipped": "zinc", "frozen": "amber"}
 MIB_FAILURE_KEYS = {"timeout": "mib_skipped_timeout", "offline": "mib_skipped_offline"}
 SOURCE_ORDER = ("katm_loader", "katm_extractor", "mib_debt", "mib_fly_limit", "mib_loan_history")
 
@@ -103,7 +83,7 @@ def sources_view(verification, t):
         rows.append({
             "label": t.get(f"source_{source}", source),
             "status": t.get(f"call_{call.status}", call.status),
-            "classes": BADGE_CLASSES[CALL_COLORS.get(call.status, "rose")],
+            "tone": call_tone(call.status),
             "summary": call_summary(call, t),
         })
     return rows
@@ -115,7 +95,7 @@ def verdict_view(verification, t, lang):
     verdict = verification.verdict
     return {
         "title": localized(verdict.get("title"), lang) or verification.verdict_code,
-        "classes": BADGE_CLASSES.get(verdict.get("badge"), BADGE_CLASSES["zinc"]),
+        "tone": verdict_tone(verdict.get("code"), verdict.get("badge")),
         "reasons": ", ".join(verdict.get("reasons") or []),
     }
 
@@ -126,7 +106,7 @@ def verification_view(verification, t, lang, with_sources=False):
     return {
         "obj": verification,
         "status_label": t.get(f"status_{verification.status}", verification.status),
-        "status_classes": BADGE_CLASSES[STATUS_STYLE.get(verification.status, "zinc")],
+        "status_tone": tone(verification.status),
         "mode_label": t.get(f"mode_{verification.check_mode}", verification.check_mode),
         "org_name": verification.organization.name,
         "verdict": verdict_view(verification, t, lang),

@@ -8,23 +8,14 @@ from apps.common.choices import Channel, CheckMode, ClientType
 from apps.orgs.models import Organization
 from apps.common.ui import tr, tr_lazy
 
-INPUT = ("w-full h-10 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm placeholder:text-zinc-400 "
-         "focus:outline-none focus:ring-2 focus:ring-zinc-950 focus:ring-offset-1 transition-all")
-TEXTAREA = ("block w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-mono "
-            "focus:outline-none focus:ring-2 focus:ring-zinc-950 focus:ring-offset-1 transition-all")
-CHECK = "w-4 h-4 accent-zinc-900"
-
-
 def styled(form):
     for field in form.fields.values():
         widget = field.widget
         if isinstance(widget, (forms.CheckboxInput, forms.CheckboxSelectMultiple)):
-            widget.attrs.setdefault("class", CHECK)
-        elif isinstance(widget, forms.Textarea):
-            widget.attrs.setdefault("class", TEXTAREA)
+            continue  # вид чекбокса задаёт ui.css
+        widget.attrs.setdefault("class", "input")
+        if isinstance(widget, forms.Textarea):
             widget.attrs.setdefault("rows", 4)
-        else:
-            widget.attrs.setdefault("class", INPUT)
     return form
 
 
@@ -182,7 +173,7 @@ class RuleForm(I18nMixin, forms.Form):
             )
         styled(self)
         for name in ("default_result", "on_missing"):
-            self.fields[name].widget.attrs["class"] = "text-sm py-1.5 px-2 rounded-lg border border-zinc-200 bg-white"
+            self.fields[name].widget.attrs["class"] = "input input--sm"
         self.fields["title_ru"].label = tr("Название (как увидит оператор)") + " (RU)"
         self.fields["code"].label = tr("Короткий код")
         self.fields["code"].help_text = tr("Например S-13")

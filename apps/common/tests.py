@@ -8,7 +8,9 @@ from apps.accounts.models import Role
 from apps.rules import ruleset_templates
 from apps.rules.models import Rule
 
-from .testing import make_org, make_user
+from .icons import ICONS
+from .status import STATUS_MAP, verdict_tone
+from .testing import make_branch, make_org, make_user
 from .ui import set_lang, to_cyrillic, tr
 from .ui_texts import TEXTS
 
@@ -22,8 +24,7 @@ def used_keys():
     for path in (root / "templates").rglob("*.html"):
         source = path.read_text()
         keys |= {a if a else b for a, b in re.findall(r"""\{%\s*tr\s+(?:"([^"]*)"|'([^']*)')""", source)}
-        for title, hint in re.findall(r'with title="([^"]+)"(?: hint="([^"]+)")?', source):
-            keys |= {title, hint} - {""}
+        keys |= set(re.findall(r'\b(?:title|hint|caption)="([^"{}]+)"', source))
     for path in (root / "apps").rglob("*.py"):
         if "migrations" in path.parts or path.name.startswith("test"):
             continue
@@ -53,6 +54,7 @@ class TranslationTableTests(SimpleTestCase):
         self.assertEqual(to_cyrillic("Qo'lda tekshirish"), "Қўлда текшириш")
         self.assertEqual(to_cyrillic("Ma'lumot yo'q"), "Маълумот йўқ")
         self.assertEqual(to_cyrillic("Eslatma: yetarli emas"), "Эслатма: етарли эмас")
+        self.assertEqual(to_cyrillic("Simulyatsiya"), "Симуляция")
         self.assertEqual(to_cyrillic("G'aznachilik va shartnoma"), "Ғазначилик ва шартнома")
         # Подстановки, коды факторов и латинские аббревиатуры не трогаются
         self.assertEqual(to_cyrillic("{code} omili S-13, KATM PDF va API"), "{code} омили S-13, КАТМ PDF ва API")
@@ -115,7 +117,9 @@ class LoginPageLanguageTests(TestCase):
     def test_switcher_and_languages(self):
         page = self.client.get("/login/?lang=ru&next=/rules/").content.decode()
         self.assertIn("Вход в систему", page)
-        self.assertIn('href="?lang=uz_cyr&next=/rules/"', page)
+        for lang in ("ru", "uz_lat", "uz_cyr"):
+            self.assertIn(f'data-value="{lang}"', page)
+        self.assertIn('name="next" value="/rules/"', page)
         page = self.client.get("/login/?lang=uz_cyr").content.decode()
         self.assertIn("Тизимга кириш", page)
         # Выбор запоминается в сессии
@@ -124,5 +128,55 @@ class LoginPageLanguageTests(TestCase):
 
     def test_error_in_chosen_language(self):
         self.client.get("/login/?lang=uz_lat")
-        page = self.client.post("/login/", {"username": "nobody", "password": "x"}).content.decode()
-        self.assertIn("Login yoki parol noto&#x27;g&#x27;ri", page)
+        response = self.client.post("/login/", {"username": "nobody", "password": "x"})
+        self.assertContains(response, "Login yoki parol noto&#x27;g&#x27;ri", status_code=401)
+
+
+class DesignSystemTests(SimpleTestCase):
+    """Вид страниц задают токены static/css/theme.css и компоненты static/css/ui.css"""
+
+    @staticmethod
+    def sources():
+        root = settings.BASE_DIR
+        files = [*(root / "templates").rglob("*.html"), *(root / "static/js").glob("*.js"), root / "static/css/ui.css"]
+        return {f.relative_to(root): f.read_text() for f in files if not f.name.endswith(".min.js")}
+
+    def test_no_hardcoded_look(self):
+        emoji = re.compile("[\u2600-\u27bf\u2b00-\u2bff\ufe0f\U0001f000-\U0001faff]")
+        color = re.compile(r"(?<![&\w])#[0-9a-fA-F]{3,8}\b|\brgba?\(|\b(?:bg|text|border)-(?:white|zinc|rose|emerald|amber|sky|blue)\b")
+        external = re.compile(r"(?:src|href)=\"(?:https?:)?//|url\([\"']?(?:https?:)?//|@import")
+        for path, source in self.sources().items():
+            for pattern in (emoji, color, external):
+                self.assertNotRegex(source, pattern, path)
+
+    def test_icons_exist(self):
+        names = set()
+        for source in self.sources().values():
+            names |= set(re.findall(r'\{% icon "([\w-]+)"', source)) | set(re.findall(r'icon_name="([\w-]+)"', source))
+        self.assertEqual(names - set(ICONS), set())
+
+    def test_status_tones(self):
+        self.assertEqual(set(STATUS_MAP.values()), {"ok", "err", "warn", "info", "pur", "none"})
+        # Передача андеррайтеру — не отказ, хотя в старых версиях шаблона msfs у неё красный цвет
+        self.assertEqual(verdict_tone("underwriter", "rose"), "warn")
+        self.assertEqual(verdict_tone("my_code", "rose"), "err")
+
+
+class HeaderTests(TestCase):
+    def test_sections_by_role(self):
+        org = make_org("bank")
+        branch = make_branch(org, "Чиланзар")
+        users = {
+            make_user("su", Role.SU): ["rules", "audit"],
+            make_user("admin", Role.ADMIN, org): ["team", "rules", "audit"],
+            make_user("moderator", Role.MODERATOR, branch=branch): [],
+            make_user("auditor", Role.AUDITOR, org): ["audit"],
+        }
+        for user, sections in users.items():
+            self.client.force_login(user)
+            response = self.client.get("/profile/")
+            self.assertEqual([item["code"] for item in response.context["nav_items"]], sections, user)
+            self.assertContains(response, 'aria-current="page"')
+        self.client.force_login(next(iter(users)))
+        self.assertEqual(self.client.get("/team/bank/").context["nav_active"], "rules")
+        self.assertEqual(self.client.get("/rules/audit/").context["nav_active"], "audit")

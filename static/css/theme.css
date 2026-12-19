@@ -1,0 +1,264 @@
+/*
+ * Токены светлой и тёмной темы, общие с MSFS. Тему задаёт data-theme на <html>: до первой отрисовки её ставит
+ * templates/ui/head_init.html, дальше ведёт static/js/ui.js. Цвета в коде есть только в этом файле.
+ */
+:root {
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+  --dur-fast: 150ms;
+  --dur: 220ms;
+  --dur-slow: 320ms;
+
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --row: #fcfcfc;
+  --tab-on: #ffffff;
+  --tab-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --faint: #a1a1aa;              /* иконки и шевроны, не текст */
+  --text: #18181b;
+  --text-2: #3f3f46;
+  --muted: #71717a;
+  --primary: #18181b;
+  --on-primary: #ffffff;
+  --primary-disabled-bg: #f4f4f5;
+  --primary-disabled-fg: #a1a1aa;
+  --pill-bg: #18181b;
+  --pill-fg: #ffffff;
+  --logo: #312e81;
+  --ok: #15803d;
+  --ok-bg: #f0fdf4;
+  --ok-bd: #bbf7d0;
+  --err: #b91c1c;
+  --err-bg: #fef2f2;
+  --err-bd: #fecaca;
+  --info: #1d4ed8;
+  --info-bg: #eff6ff;
+  --info-bd: #bfdbfe;
+  --pur: #7e22ce;
+  --pur-bg: #faf5ff;
+  --pur-bd: #e9d5ff;
+  --warn: #b45309;
+  --warn-bg: #fffbeb;
+  --warn-bd: #fde68a;
+  --file-fill: #ffffff;
+  --file-stroke: #d4d4d8;
+  --pdf: #dc2626;
+  --file-card-bg: #f0fdf4;
+  --file-card-bd: #bbf7d0;
+  --sel-bd: #18181b;
+  --radio-on: #18181b;
+  --radio-dot: #ffffff;
+  --track: #f4f4f5;
+
+  /* Дополнения к токенам MSFS */
+  --muted-2: #696971;            /* --muted на фоне --surface-2: у самого --muted там контраст 4.4:1 */
+  --primary-hover: #27272a;
+  --focus-ring: #e4e4e7;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+
+/* Зеркало светлой: те же нейтральные zinc на чёрном. Текст не #ffffff: чисто белый на чёрном светится */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #09090b;
+  --surface-2: #18181b;
+  --row: #050506;
+  --tab-on: #27272a;
+  --tab-shadow: none;
+  --border: #27272a;
+  --border-strong: #3f3f46;
+  --faint: #52525b;
+  --text: #f4f4f5;
+  --text-2: #d4d4d8;
+  --muted: #a1a1aa;
+  --primary: #f4f4f5;
+  --on-primary: #09090b;
+  --primary-disabled-bg: #18181b;
+  --primary-disabled-fg: #52525b;
+  --pill-bg: #27272a;
+  --pill-fg: #e4e4e7;
+  --logo: #f4f4f5;
+  --ok: #7ccf96;
+  --ok-bg: #0b1a10;
+  --ok-bd: #16301f;
+  --err: #f08c8c;
+  --err-bg: #1d0b0b;
+  --err-bd: #3a1717;
+  --info: #8ab4f8;
+  --info-bg: #0a1424;
+  --info-bd: #15284a;
+  --pur: #c2a5f5;
+  --pur-bg: #160f24;
+  --pur-bd: #2b1f47;
+  --warn: #e8be62;
+  --warn-bg: #1d1607;
+  --warn-bd: #3a2c0f;
+  --file-fill: #18181b;
+  --file-stroke: #3f3f46;
+  --pdf: #f08c8c;
+  --file-card-bg: #07120b;
+  --file-card-bd: #16301f;
+  --sel-bd: #52525b;
+  --radio-on: #f4f4f5;
+  --radio-dot: #09090b;
+  --track: #27272a;
+
+  --muted-2: #a1a1aa;
+  --primary-hover: #e4e4e7;
+  --focus-ring: #18181b;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+
+/* ---------- Переходы: тема, язык, вкладки (runTransition в templates/ui/head_init.html) ---------- */
+
+/* Язык, раздел и вкладка версии — это новая страница: снимок прежней растворяется в неё. Остальные переходы
+   между страницами пропускает head_init.html */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-in-out);
+}
+
+html[data-vt="theme"]::view-transition-group(*),
+html[data-vt="theme"]::view-transition-old(*),
+html[data-vt="theme"]::view-transition-new(*) {
+  animation-duration: 400ms;
+}
+
+/* Имя у всего переключателя, не у подложки: отдельный слой подложки ложился бы поверх текста из снимка,
+   и сегмент на миг становился пустым квадратом */
+.seg--lang { view-transition-name: lang-switch; }
+.seg--nav { view-transition-name: nav-switch; }
+.seg--tabs { view-transition-name: tabs-switch; }
+.seg--scroll { view-transition-name: version-switch; }
+
+/* Карточки главной — отдельные слои только на время смены вкладки формы */
+html[data-vt="tab"] .tab-card { view-transition-name: form-card; }
+html[data-vt="tab"] .verify__results { view-transition-name: results-card; }
+html[data-vt="tab"] #history { view-transition-name: history-card; }
+
+/* Переключатель, по которому щёлкнули, живой: подложку двигает её CSS transition, старого снимка нет */
+html[data-vt="lang"]::view-transition-old(lang-switch),
+html[data-vt="nav"]::view-transition-old(nav-switch),
+html[data-vt="version"]::view-transition-old(version-switch),
+html[data-vt="tab"]::view-transition-old(tabs-switch) {
+  display: none;
+}
+
+/* У вкладок версии группа остаётся: над ними блок, которого на другой вкладке может не быть, и место меняется */
+html[data-vt="lang"]::view-transition-new(lang-switch),
+html[data-vt="nav"]::view-transition-new(nav-switch),
+html[data-vt="version"]::view-transition-new(version-switch),
+html[data-vt="tab"]::view-transition-new(tabs-switch),
+html[data-vt="lang"]::view-transition-group(lang-switch),
+html[data-vt="nav"]::view-transition-group(nav-switch),
+html[data-vt="tab"]::view-transition-group(tabs-switch) {
+  animation: none;
+}
+
+/* Высоту обеих карточек и место истории под ними меняет браузер, одновременно. Фон и рамку на это время рисует
+   сам слой, снимки внутри обрезаны по его текущей высоте и без своих рамок */
+html[data-vt="tab"]::view-transition-group(form-card),
+html[data-vt="tab"]::view-transition-group(results-card),
+html[data-vt="tab"]::view-transition-group(history-card) {
+  animation-duration: var(--dur-slow);
+}
+
+html[data-vt="tab"]::view-transition-group(form-card),
+html[data-vt="tab"]::view-transition-group(results-card) {
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+html[data-vt="tab"]::view-transition-image-pair(form-card),
+html[data-vt="tab"]::view-transition-image-pair(results-card) {
+  clip-path: inset(1px round 19px);
+}
+
+html[data-vt="tab"]::view-transition-old(form-card),
+html[data-vt="tab"]::view-transition-new(form-card),
+html[data-vt="tab"]::view-transition-new(results-card) {
+  clip-path: inset(2px round 18px);
+}
+
+/* Результат и история при смене вкладки те же самые: растворять нечего */
+html[data-vt="tab"]::view-transition-old(results-card),
+html[data-vt="tab"]::view-transition-old(history-card) {
+  display: none;
+}
+
+html[data-vt="tab"]::view-transition-new(results-card),
+html[data-vt="tab"]::view-transition-new(history-card) {
+  animation: none;
+}
+
+/* Содержимое формы уходит в сторону, обратную переключению (data-dir) */
+
+html[data-vt="tab"]::view-transition-old(form-card) {
+  animation: 200ms cubic-bezier(.4, 0, 1, 1) both tab-out;
+}
+
+html[data-vt="tab"]::view-transition-new(form-card) {
+  animation: 260ms cubic-bezier(0, 0, .2, 1) 60ms both tab-in;
+}
+
+html[data-dir="forward"] { --shift-out: -12px; --shift-in: 12px; }
+html[data-dir="back"] { --shift-out: 12px; --shift-in: -12px; }
+
+@keyframes tab-out {
+  to { opacity: 0; transform: translateX(var(--shift-out)); }
+}
+
+@keyframes tab-in {
+  from { opacity: 0; transform: translateX(var(--shift-in)); }
+}
+
+/* Фолбэк без View Transitions: класс висит на <html> только во время смены темы */
+.theme-transition,
+.theme-transition * {
+  transition: background-color 400ms var(--ease-in-out), border-color 400ms var(--ease-in-out),
+              color 400ms var(--ease-in-out), fill 400ms, stroke 400ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

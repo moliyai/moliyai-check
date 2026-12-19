@@ -1,0 +1,71 @@
+<script>
+    // Тема до первой отрисовки, иначе тёмная тема моргает белым. Дальше её ведёт static/js/ui.js
+    (function () {
+        var theme = null;
+        try { theme = localStorage.getItem('theme'); } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+            theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+    })();
+
+    // View Transitions. kind попадает в data-vt на <html>, по нему theme.css выбирает анимацию.
+    // Новый переход прерывает незавершённый, иначе снимки наложатся
+    (function () {
+        var root = document.documentElement;
+        var current = null;
+
+        function track(kind, transition) {
+            root.dataset.vt = kind;
+            current = transition;
+            // Пропущенный переход отклоняет ready: это не ошибка
+            transition.ready.catch(function () {});
+            transition.finished.finally(function () {
+                if (current !== transition) return;
+                current = null;
+                delete root.dataset.vt;
+            });
+            return transition;
+        }
+
+        // Переходы внутри страницы: тема, вкладки формы
+        window.runTransition = function (kind, update) {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches || !document.startViewTransition) {
+                update();
+                return null;
+            }
+            if (current) current.skipTransition();
+            return track(kind, document.startViewTransition(update));
+        };
+
+        // Слои перехода не получают событий, щелчок по ним приходит на <html>. Прерываем переход и отдаём щелчок
+        // тому, что под курсором: быстрые переключения подряд не теряются
+        addEventListener('click', function (e) {
+            if (!current || e.target !== root) return;
+            current.skipTransition();
+            var target = document.elementFromPoint(e.clientX, e.clientY);
+            var button = target && target.closest('a, button');
+            if (button) button.click();
+        });
+
+        // Переходы между страницами (@view-transition в theme.css) только по пунктам переключателей: языка,
+        // разделов, вкладок версии. Метку ставит SegmentedLinks (static/js/segmented.js) на прежней странице,
+        // она же говорит, откуда ехать подложке. Метка от сорвавшегося перехода не в счёт
+        var link = null;
+        try {
+            link = JSON.parse(sessionStorage.getItem('seg-link'));
+            sessionStorage.removeItem('seg-link');
+        } catch (e) {}
+        if (link && Date.now() - link.time > 10000) link = null;
+        window.segLink = link;
+
+        addEventListener('pagereveal', function (e) {
+            // Второй раз событие приходит при возврате страницы из bfcache: метка уже отработала
+            var kind = link && link.kind;
+            link = null;
+            if (!e.viewTransition) return;
+            track(kind || 'skip', e.viewTransition);
+            if (!kind) e.viewTransition.skipTransition();
+        });
+    })();
+</script>

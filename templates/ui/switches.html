@@ -1,0 +1,20 @@
+{# Язык и тема: шапка портала (base.html) и страница входа #}
+<div class="seg seg--lang" role="group" aria-label="{{ t.language }}">
+    <span class="seg-thumb" aria-hidden="true"></span>
+    <button type="button" class="seg-item" data-value="ru" lang="ru" aria-label="Русский" aria-pressed="{% if lang == 'ru' %}true{% else %}false{% endif %}">RU</button>
+    <button type="button" class="seg-item" data-value="uz_lat" lang="uz" aria-label="O'zbekcha" aria-pressed="{% if lang == 'uz_lat' %}true{% else %}false{% endif %}">UZ</button>
+    <button type="button" class="seg-item" data-value="uz_cyr" lang="uz-Cyrl" aria-label="Ўзбекча" aria-pressed="{% if lang == 'uz_cyr' %}true{% else %}false{% endif %}">ЎЗ</button>
+</div>
+<script>
+    // Тексты рендерит сервер: язык меняется переходом на тот же адрес с ?lang=
+    SegmentedLinks(document.currentScript.previousElementSibling, 'lang', function (value) {
+        var url = new URL(location.href);
+        url.searchParams.set('lang', value);
+        url.hash = '';
+        location.assign(url);
+    });
+</script>
+
+<button type="button" id="theme-toggle" class="icon-btn theme-toggle" data-to-dark="{{ t.theme_to_dark }}" data-to-light="{{ t.theme_to_light }}" aria-label="{{ t.theme_to_dark }}" title="{{ t.theme_to_dark }}">
+    {% icon "sun" 18 "theme-toggle__sun" %}{% icon "moon" 18 "theme-toggle__moon" %}
+</button>

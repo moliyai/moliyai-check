@@ -1,0 +1,15 @@
+{% comment %}
+Пункт хлебных крошек: с url — ссылка на родителя, без url — текущая страница.
+На телефоне видны только ближайший родитель («‹» и щит) и текущая страница, см. .crumbs в ui.css.
+{% endcomment %}
+<li class="crumbs__item">
+    {% if url %}
+    <a href="{{ url }}" class="crumbs__link" title="{{ text }}">
+        {% icon "chevron-left" css="crumbs__back" %}{% icon "shield-check" css="crumbs__shield" %}
+        <span class="crumbs__text">{{ text }}</span><span class="crumbs__back-label sr-only">{{ t.breadcrumbs_back }}</span>
+    </a>
+    {% icon "chevron-right" 14 "crumbs__sep" %}
+    {% else %}
+    <span class="crumbs__current" aria-current="page" title="{{ text }}">{{ text }}</span>
+    {% endif %}
+</li>

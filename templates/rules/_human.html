@@ -1,0 +1,10 @@
+{% load humanize_extra %}
+{# «Сейчас фактор работает так»: правило обычной фразой над конструктором #}
+<div class="note tone-info mb-6">
+    {% icon "info" %}
+    <div class="note__body">
+        <p class="font-semibold">{{ caption|tr }}</p>
+        {% if human.lines %}{% for line in human.lines %}<p class="text-text mt-1">{{ line|result_words }}</p>{% endfor %}{% else %}<p class="text-text mt-1">{{ human.main|result_words }}</p>{% endif %}
+        {% if human.details %}<p class="text-13 text-text-2 mt-1">{{ human.details|join:"; " }}</p>{% endif %}
+    </div>
+</div>

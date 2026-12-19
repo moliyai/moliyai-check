@@ -1,36 +1,25 @@
-<p class="text-xs text-zinc-500 mb-4">{% tr "Какие запросы делать для этого продукта. Выключенный запрос МИБ не вызывается, правила на его данных не показываются. Все три МИБ выключены — МИБ не проверяется." %}</p>
-<form method="post" action="{% url 'rules:sources_save' version.pk %}" class="space-y-3">
+<p class="muted text-14 mb-4">{% tr "Какие запросы делать для этого продукта. Выключенный запрос МИБ не вызывается, правила на его данных не показываются. Все три МИБ выключены — МИБ не проверяется." %}</p>
+<form method="post" action="{% url 'rules:sources_save' version.pk %}">
     {% csrf_token %}
-    {% for p in policies %}
-    <div class="p-3 rounded-lg border border-zinc-200 bg-zinc-50/50 flex items-center gap-4 flex-wrap">
-        <label class="flex items-center gap-2 text-sm font-medium text-zinc-900 w-72 cursor-pointer">
-            <input type="checkbox" name="{{ p.source }}__enabled" {% if p.is_enabled %}checked{% endif %} {% if not editable %}disabled{% endif %} class="w-4 h-4 accent-zinc-900">
-            {{ p.get_source_display }}
-        </label>
-        <label class="text-xs text-zinc-600 flex items-center gap-1.5">{% tr "При сбое" %}
-            <select name="{{ p.source }}__on_failure" {% if not editable %}disabled{% endif %} class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white">
-                {% for value, label in on_failure_choices %}<option value="{{ value }}" {% if value == p.on_failure %}selected{% endif %}>{{ label }}</option>{% endfor %}
-            </select>
-        </label>
-        <label class="text-xs text-zinc-600 flex items-center gap-1.5">{% tr "Таймаут, мс" %}
-            <input type="number" name="{{ p.source }}__timeout_ms" value="{{ p.timeout_ms }}" min="1000" step="1000" {% if not editable %}disabled{% endif %} class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white w-24">
-        </label>
-        <label class="text-xs text-zinc-600 flex items-center gap-1.5">{% tr "Повторы" %}
-            <input type="number" name="{{ p.source }}__retries" value="{{ p.retries }}" min="0" max="5" {% if not editable %}disabled{% endif %} class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white w-16">
-        </label>
-        {% if p.source == 'mib_loan_history' %}
-        <label class="text-xs text-zinc-600 flex items-center gap-1.5 cursor-pointer">
-            <input type="checkbox" name="{{ p.source }}__depends_on" {% if p.settings.depends_on %}checked{% endif %} {% if not editable %}disabled{% endif %} class="w-4 h-4 accent-zinc-900"> {% tr "не запрашивать, если долг не получен" %}
-        </label>
-        {% endif %}
-        {% if p.source == 'katm_loader' %}
-        <label class="text-xs text-zinc-600 flex items-center gap-1.5">{% tr "Отчёт №" %}
-            <input type="number" name="{{ p.source }}__report_id" value="{{ p.settings.report_id|default:177 }}" {% if not editable %}disabled{% endif %} class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white w-20">
-        </label>
-        {% endif %}
+    <div class="rows">
+        {% for p in policies %}
+        <div class="row">
+            <label class="check flex-1 min-w-[280px] font-semibold"><input type="checkbox" role="switch" class="switch" name="{{ p.source }}__enabled" {% if p.is_enabled %}checked{% endif %} {% if not editable %}disabled{% endif %}>{{ p.get_source_display }}</label>
+            <label class="check">{% tr "При сбое" %}
+                <select name="{{ p.source }}__on_failure" {% if not editable %}disabled{% endif %} class="input input--sm">
+                    {% for value, label in on_failure_choices %}<option value="{{ value }}" {% if value == p.on_failure %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="check">{% tr "Таймаут, мс" %} <input type="number" name="{{ p.source }}__timeout_ms" value="{{ p.timeout_ms }}" min="1000" step="1000" {% if not editable %}disabled{% endif %} class="input input--sm w-[96px]"></label>
+            <label class="check">{% tr "Повторы" %} <input type="number" name="{{ p.source }}__retries" value="{{ p.retries }}" min="0" max="5" {% if not editable %}disabled{% endif %} class="input input--sm w-[64px]"></label>
+            {% if p.source == 'mib_loan_history' %}
+            <label class="check"><input type="checkbox" name="{{ p.source }}__depends_on" {% if p.settings.depends_on %}checked{% endif %} {% if not editable %}disabled{% endif %}>{% tr "не запрашивать, если долг не получен" %}</label>
+            {% endif %}
+            {% if p.source == 'katm_loader' %}
+            <label class="check">{% tr "Отчёт №" %} <input type="number" name="{{ p.source }}__report_id" value="{{ p.settings.report_id|default:177 }}" {% if not editable %}disabled{% endif %} class="input input--sm w-[96px]"></label>
+            {% endif %}
+        </div>
+        {% endfor %}
     </div>
-    {% endfor %}
-    {% if editable %}
-    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm cursor-pointer"><i data-lucide="save" class="w-4 h-4"></i> {% tr "Сохранить" %}</button>
-    {% endif %}
+    {% if editable %}<button type="submit" class="btn btn--primary mt-5">{% icon "save" %}{% tr "Сохранить" %}</button>{% endif %}
 </form>

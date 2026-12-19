@@ -101,7 +101,7 @@ _KEEP = {"PDF", "API", "JSON", "HTTP", "HTTPS", "URL", "ID", "OpenAPI", "Freeze"
 _APOS = "'ʻ‘’`ʼ"
 _DIGRAPHS = [("yo" + a, "йў") for a in _APOS] + [
     ("o" + a, "ў") for a in _APOS] + [("g" + a, "ғ") for a in _APOS] + [
-    ("sh", "ш"), ("ch", "ч"), ("yo", "ё"), ("yu", "ю"), ("ya", "я"), ("ye", "е"),
+    ("tsiya", "ция"), ("sh", "ш"), ("ch", "ч"), ("yo", "ё"), ("yu", "ю"), ("ya", "я"), ("ye", "е"),
 ]
 _SINGLE = dict(zip("abdfghijklmnopqrstuvxyz", "абдфгҳижклмнопқрстувхйз"))
 _VOWELS = set("aeiouаеиоуэўёюя")

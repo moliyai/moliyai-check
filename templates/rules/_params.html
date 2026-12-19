@@ -1,30 +1,31 @@
-<p class="text-xs text-zinc-500 mb-4">{% tr 'Значения, на которые ссылаются правила: {"param": "BRV_AMOUNT", "mul": 3}.' %}</p>
-<div class="divide-y divide-zinc-100 mb-4">
+<p class="muted text-14 mb-4">{% tr 'Значения, на которые ссылаются правила: {"param": "BRV_AMOUNT", "mul": 3}.' %}</p>
+<div class="rows">
     {% for p in params %}
-    <form method="post" action="{% url 'rules:params_save' version.pk %}" class="py-2 flex items-center gap-3 flex-wrap">
+    <form method="post" action="{% url 'rules:params_save' version.pk %}" class="row">
         {% csrf_token %}
         <input type="hidden" name="key" value="{{ p.key }}">
         <input type="hidden" name="id" value="{{ p.pk }}">
-        <span class="font-mono text-sm text-zinc-900 w-64">{{ p.key }}</span>
-        <input type="text" name="value" value="{% if p.value_type == 'list' %}{{ p.value|join:', ' }}{% else %}{{ p.value }}{% endif %}" {% if not editable %}disabled{% endif %} class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-40 font-mono">
-        <select name="value_type" {% if not editable %}disabled{% endif %} class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white">
+        <div class="flex-1 min-w-[240px]"><p class="mono text-14 font-semibold">{{ p.key }}</p><p class="muted text-13">{{ p.description|tr }}</p></div>
+        <input type="text" name="value" aria-label="{{ p.key }}" value="{% if p.value_type == 'list' %}{{ p.value|join:', ' }}{% else %}{{ p.value }}{% endif %}" {% if not editable %}disabled{% endif %} class="input input--sm mono w-[160px]">
+        <select name="value_type" aria-label="{% tr 'Тип' %}" {% if not editable %}disabled{% endif %} class="input input--sm">
             {% for value, label in param_types %}<option value="{{ value }}" {% if value == p.value_type %}selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
-        <span class="text-xs text-zinc-500 flex-1">{{ p.description|tr }}</span>
         {% if editable %}
-        <button type="submit" name="action" value="save" class="px-2.5 py-1 rounded-md bg-white border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer">{% tr "Сохранить" %}</button>
-        <button type="submit" name="action" value="delete" class="p-1 rounded-md text-zinc-400 hover:text-rose-600 cursor-pointer" title="{% tr 'Удалить' %}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        <button type="submit" name="action" value="save" class="btn btn--secondary btn--sm">{% tr "Сохранить" %}</button>
+        <button type="submit" name="action" value="delete" class="icon-btn icon-btn--sm icon-btn--danger" aria-label="{% tr 'Удалить' %}" title="{% tr 'Удалить' %}">{% icon "trash-2" %}</button>
         {% endif %}
     </form>
     {% endfor %}
 </div>
 {% if editable %}
-<form method="post" action="{% url 'rules:params_save' version.pk %}" class="flex items-center gap-3 flex-wrap p-3 rounded-lg border border-dashed border-zinc-200">
+<form method="post" action="{% url 'rules:params_save' version.pk %}" class="panel mt-5" data-validate>
     {% csrf_token %}
-    <input type="text" name="key" placeholder="{% tr 'НОВЫЙ_ПАРАМЕТР' %}" required class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-64 font-mono uppercase">
-    <input type="text" name="value" placeholder="{% tr 'значение' %}" required class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-40 font-mono">
-    <select name="value_type" class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white">{% for value, label in param_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
-    <input type="text" name="description" placeholder="{% tr 'описание' %}" class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white flex-1">
-    <button type="submit" name="action" value="save" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 cursor-pointer"><i data-lucide="plus" class="w-3.5 h-3.5"></i> {% tr "Добавить" %}</button>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="field"><label class="label" for="param-key">{% tr "Код" %} <span class="req" aria-hidden="true">*</span></label><input type="text" id="param-key" name="key" placeholder="{% tr 'НОВЫЙ_ПАРАМЕТР' %}" required class="input input-upper mono"></div>
+        <div class="field"><label class="label" for="param-value">{% tr "Значение" %} <span class="req" aria-hidden="true">*</span></label><input type="text" id="param-value" name="value" required class="input mono"></div>
+        <div class="field"><label class="label" for="param-type">{% tr "Тип" %}</label><select id="param-type" name="value_type" class="input">{% for value, label in param_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+        <div class="field"><label class="label" for="param-desc">{% tr "Описание" %}</label><input type="text" id="param-desc" name="description" class="input"></div>
+    </div>
+    <button type="submit" name="action" value="save" class="btn btn--primary mt-5">{% icon "plus" %}{% tr "Добавить" %}</button>
 </form>
 {% endif %}

@@ -1,13 +1,13 @@
-<div class="space-y-1.5">
+<div class="field">
     {% if field.field.widget.allow_multiple_selected %}
-    <span class="text-xs font-semibold text-zinc-700">{{ field.label }}</span>
-    <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-800">{% for choice in field %}<label class="flex items-center gap-1.5 cursor-pointer">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}</div>
+    <span class="label">{{ field.label }}</span>
+    <div class="flex flex-wrap gap-4">{% for choice in field %}<label class="check">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}</div>
     {% elif field.field.widget.input_type == 'checkbox' %}
-    <label class="flex items-center gap-2 text-sm text-zinc-800 cursor-pointer">{{ field }} <span>{{ field.label }}</span></label>
+    <label class="check">{{ field }} {{ field.label }}</label>
     {% else %}
-    <label for="{{ field.id_for_label }}" class="text-xs font-semibold text-zinc-700">{{ field.label }}</label>
+    <label for="{{ field.id_for_label }}" class="label">{{ field.label }}{% if field.field.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
     {{ field }}
     {% endif %}
-    {% if field.help_text %}<p class="text-[11px] text-zinc-400">{{ field.help_text }}</p>{% endif %}
-    {% for error in field.errors %}<p class="text-[11px] text-rose-600">{{ error }}</p>{% endfor %}
+    {% if field.help_text %}<p class="hint">{{ field.help_text }}</p>{% endif %}
+    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
 </div>

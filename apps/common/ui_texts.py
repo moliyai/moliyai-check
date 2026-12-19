@@ -12,16 +12,16 @@ LAYOUT = {
     "Вход": "Kirish",
     "Вход в систему": "Tizimga kirish",
     "Проверка клиентов по КАТМ и МИБ": "Mijozlarni KATM va MIB bo'yicha tekshirish",
-    "Ошибка входа": "Kirishda xatolik",
-    "Неверный логин или пароль. Попробуйте ещё раз.": "Login yoki parol noto'g'ri. Qaytadan urinib ko'ring.",
     "Логин": "Login",
     "ваш логин": "loginingiz",
     "Пароль": "Parol",
     "Войти": "Kirish",
+    "Вход…": "Kirilmoqda…",
+    "Неверный логин или пароль": "Login yoki parol noto'g'ri",
+    "Защищено MoliyAI Security": ("MoliyAI Security tomonidan himoyalangan", "MoliyAI Security томонидан ҳимояланган"),
     # Шапка и навигация
     "Правила — Automated Onboarding": "Qoidalar — Automated Onboarding",
     "Журнал действий": "Harakatlar jurnali",
-    "Стоп-факторы и настройки": "Stop-omillar va sozlamalar",
     "Портал": "Portal",
     "Стоп-факторы": "Stop-omillar",
     "Аудит": "Audit",
@@ -32,13 +32,8 @@ LAYOUT = {
     "Тип": "Turi",
     "Описание": "Tavsif",
     # Журнал
-    "Организация:": "Tashkilot:",
     "система": "tizim",
     "Записей нет": "Yozuvlar yo'q",
-    "Страница": "Sahifa",
-    "из": "/",
-    "Назад": "Orqaga",
-    "Вперёд": "Oldinga",
     # Список организаций
     "Организации-клиенты": "Mijoz tashkilotlar",
     "Банки, МФО и BNPL, подключённые к платформе. У каждой — свои филиалы, пользователи и стоп-факторы.":
@@ -144,7 +139,6 @@ LAYOUT = {
     "Открыть конструктор": "Konstruktorni ochish",
     "Настроить": "Sozlash",
     "Удалить «{name}»?": "«{name}» o'chirilsinmi?",
-    "открыть": "ochish",
     "Пока пусто": "Hozircha bo'sh",
 }
 

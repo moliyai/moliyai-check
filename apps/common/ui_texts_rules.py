@@ -1,6 +1,7 @@
 """Переводы раздела «Стоп-факторы»: редактор, фразы правил, проверки версии, сообщения."""
 
 RULES = {
+    "Как сравнивать": "Qanday solishtirish",
     # --- Вкладки и сообщения ---
     "Откуда данные": "Ma'lumotlar manbasi",
     "Общие значения": "Umumiy qiymatlar",
@@ -66,14 +67,12 @@ RULES = {
     "Удалить справочник?": "Ro'yxatni o'chirasizmi?",
     "Удалить": "O'chirish",
     "код_справочника": "royxat_kodi",
-    "название": "nomi",
     "значения, по одному в строке": "qiymatlar, har qatorda bittadan",
     "Добавить справочник": "Ro'yxat qo'shish",
     'Значения, на которые ссылаются правила: {"param": "BRV_AMOUNT", "mul": 3}.':
         'Qoidalar murojaat qiladigan qiymatlar: {"param": "BRV_AMOUNT", "mul": 3}.',
     "НОВЫЙ_ПАРАМЕТР": "YANGI_QIYMAT",
     "значение": "qiymat",
-    "описание": "tavsif",
     "Какие запросы делать для этого продукта. Выключенный запрос МИБ не вызывается, правила на его данных не показываются. Все три МИБ выключены — МИБ не проверяется.":
         "Qaysi so'rovlarni yuborish kerak. O'chirilgan MIB so'rovi yuborilmaydi, uning ma'lumotlariga asoslangan qoidalar ko'rsatilmaydi. Uchala MIB so'rovi o'chirilsa, MIB tekshirilmaydi.",
     "При сбое": "Nosozlikda",
@@ -89,7 +88,6 @@ RULES = {
     "вердиктом, сохранённым в проверке": "tekshiruvda saqlangan qaror",
     "За последние, дней": "Oxirgi kunlar",
     "Не больше проверок": "Ko'pi bilan tekshiruv",
-    "Все": "Barchasi",
     "Запустить симуляцию": "Simulyatsiyani boshlash",
     "проверок · изменилось": "tekshiruv · o'zgardi:",
     "· вердикт": "· qaror",

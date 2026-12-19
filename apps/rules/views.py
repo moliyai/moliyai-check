@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.models import Branch, can_edit_rules, can_view_audit, can_view_rules, is_org_admin, is_su, org_of, organizations_for
 from apps.audit.models import AuditLog, record
-from apps.common.choices import MIB_SOURCES, Source
+from apps.common.choices import MIB_SOURCES, Channel, CheckMode, Source
 from apps.common.i18n import localized
 from apps.orgs.models import Organization
 
@@ -171,6 +171,8 @@ def organization_detail(request, code):
     return render(request, "rules/organization.html", {
         "organization": organization, "form": form, "versions": versions,
         "can_edit": can_edit_rules(request.user, organization), "draft": versioning.current_draft(organization),
+        "mode_labels": [CheckMode(m).label for m in organization.ordered_check_modes()],
+        "channel_labels": [Channel(c).label for c in organization.channels],
     })
 
 
@@ -196,7 +198,7 @@ def version_detail(request, pk):
         tab = "rules"
     editable = version.status == Status.DRAFT and can_edit_rules(request.user, version.organization)
     context = {
-        "version": version, "organization": version.organization, "name": version.organization.name, "tab": tab,
+        "version": version, "version_label": f"v{version.number}", "organization": version.organization, "tab": tab,
         "tabs": TABS, "editable": editable, "can_edit": can_edit_rules(request.user, version.organization),
         "errors": version_errors(version) if version.status in (Status.DRAFT, Status.PENDING_REVIEW) else [],
         "can_approve": (version.status == Status.PENDING_REVIEW and can_edit_rules(request.user, version.organization)
@@ -272,7 +274,7 @@ def simulation_detail(request, pk):
     results = run.results.select_related("verification__branch").order_by("-verification__created_at")
     page = Paginator(results, 50).get_page(request.GET.get("page"))
     return render(request, "rules/simulation.html", {
-        "run": run, "version": run.version, "organization": run.version.organization, "verdicts": verdicts, "rows": rows,
+        "run": run, "version": run.version, "version_label": f"v{run.version.number}", "organization": run.version.organization, "verdicts": verdicts, "rows": rows,
         "page": page, "by_factor": run.summary.get("by_factor", {}) if run.summary else {},
     })
 
@@ -371,7 +373,8 @@ def item_edit(request, pk, kind, item_pk=None):
                     messages.success(request, tr("{label} сохранено", label=label))
                     return redirect(version_url(version, kind))
     return render(request, f"rules/{keyword}_form.html", {
-        "version": version, "organization": version.organization, "form": form, "obj": obj, "kind": kind, "label": label,
+        "version": version, "version_label": f"v{version.number}", "organization": version.organization, "form": form,
+        "obj": obj, "kind": kind, "label": label,
         "editable": editable, "errors": errors, "catalog": editor_catalog(version),
         "initial_json": rule_editor_state(form, obj) if kind == "rules" else None,
         "human": human_of(kind, obj, version) if obj else None,

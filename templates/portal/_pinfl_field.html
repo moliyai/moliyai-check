@@ -1,7 +1,4 @@
-<div class="space-y-1.5">
-    <label for="{{ field_id }}" class="text-xs font-semibold text-zinc-700">{{ t.pinfl_label }}</label>
-    <input type="text" id="{{ field_id }}" name="pinfl" inputmode="numeric" pattern="[0-9]{14}" title="{{ t.err_pinfl_length }}" required
-           oninput="applyMask(this, v => v.replace(/[^0-9]/g, '').slice(0, 14))"
-           value="{{ form.pinfl|default:'' }}" placeholder="{{ t.pinfl_placeholder }}"
-           class="w-full h-10 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950 focus:ring-offset-1 font-mono transition-all"/>
+<div class="field">
+    <label for="{{ field_id }}" class="label">{{ t.pinfl_label }} <span class="req" aria-hidden="true">*</span></label>
+    <input type="text" id="{{ field_id }}" name="pinfl" class="input mono" data-mask="pinfl" inputmode="numeric" maxlength="14" pattern="[0-9]{14}" data-error="{{ t.err_pinfl_length }}" required autocomplete="off" value="{{ form.pinfl|default:'' }}" placeholder="{{ t.pinfl_placeholder }}">
 </div>

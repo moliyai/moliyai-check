@@ -1,41 +1,37 @@
-{% extends "rules/_layout.html" %}
-{% load aos %}
-{% block crumbs %}{% if not is_auditor %}<span>/</span><span>{% tr "Аудит" %}</span>{% endif %}{% endblock %}
+{% extends "base.html" %}
+{% block title %}{% tr "Журнал действий" %} | {{ t.doc_title }}{% endblock %}
+{# Для аудитора журнал — главная: портал ему закрыт #}
+{% block crumbs_nav %}{% if is_auditor %}{% include "ui/crumb_home.html" with text=t.nav_audit %}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block crumbs %}{% include "ui/crumb.html" with text=t.nav_audit %}{% endblock %}
 {% block heading %}{% tr "Журнал действий" %}{% endblock %}
 {% block content %}
-<div class="w-full max-w-7xl rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+<section id="audit" class="card" data-paged aria-labelledby="audit-title">
+    <h2 id="audit-title" tabindex="-1" class="sr-only">{% tr "Журнал действий" %}</h2>
     {% if organizations|length > 1 %}
-    <form method="get" class="flex items-center gap-2 mb-4">
-        <label class="text-xs text-zinc-500 font-medium">{% tr "Организация:" %}</label>
-        <select name="org" onchange="this.form.submit()" class="text-xs py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-zinc-50">
-            <option value="">{% tr "Все" %}</option>
-            {% for p in organizations %}<option value="{{ p.code }}" {% if p.code == selected %}selected{% endif %}>{{ p.code }}</option>{% endfor %}
+    <form method="get" action="#audit" class="filters mb-4" data-filters>
+        <select name="org" class="input input--filter" aria-label="{% tr 'Организация' %}" data-autosubmit>
+            <option value="">{{ t.filter_all_orgs }}</option>
+            {% for p in organizations %}<option value="{{ p.code }}" {% if p.code == selected %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
         </select>
     </form>
     {% endif %}
-    <div class="divide-y divide-zinc-100">
+    <div class="rows" data-part="rows">
         {% for e in page %}
-        <div class="py-2.5 px-2 text-xs">
-            <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-zinc-400 font-mono">{{ e.created_at|date:"d.m.Y H:i:s" }}</span>
-                <span class="font-medium text-zinc-900">{% if e.actor %}{{ e.actor }}{% else %}{% tr "система" %}{% endif %}</span>
-                <span class="px-2 py-0.5 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-700">{{ e.action }}</span>
-                <span class="text-zinc-700">{{ e.entity_type }} {{ e.entity_id }}</span>
-                {% if e.organization %}<span class="text-zinc-500">· {{ e.organization.code }}{% if e.version %} v{{ e.version.number }}{% endif %}</span>{% endif %}
-            </div>
-            {% if e.diff %}<pre class="mt-1 text-[11px] text-zinc-500 font-mono whitespace-pre-wrap">{% for k, v in e.diff|pairs %}{{ k }}: {{ v.0|default_if_none:"—" }} → {{ v.1|default_if_none:"—" }}
+        <div class="row items-start">
+            <time class="mono muted text-13 whitespace-nowrap leading-[26px]">{{ e.created_at|date:"d.m.Y H:i:s" }}</time>
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-15 font-semibold">{% if e.actor %}{{ e.actor }}{% else %}{% tr "система" %}{% endif %}</span>
+                    {% badge e.action e.action|tone css="badge--code" %}
+                    <span class="mono text-13 text-text-2">{{ e.entity_type }} {{ e.entity_id }}</span>
+                    {% if e.organization %}<span class="muted text-13">{{ e.organization.name }}{% if e.version %} · v{{ e.version.number }}{% endif %}</span>{% endif %}
+                </div>
+                {% if e.diff %}<pre class="muted text-12 mt-2 whitespace-pre-wrap break-words">{% for k, v in e.diff|pairs %}{{ k }}: {{ v.0|default_if_none:"—" }} → {{ v.1|default_if_none:"—" }}
 {% endfor %}</pre>{% endif %}
+            </div>
         </div>
-        {% empty %}<p class="py-8 text-center text-sm text-zinc-500">{% tr "Записей нет" %}</p>{% endfor %}
+        {% empty %}<p class="muted text-14 text-center py-8">{% tr "Записей нет" %}</p>{% endfor %}
     </div>
-    {% if page.has_other_pages %}
-    <div class="flex items-center justify-between border-t border-zinc-100 pt-4 mt-4 text-xs">
-        <span class="text-zinc-500">{% tr "Страница" %} {{ page.number }} {% tr "из" %} {{ page.paginator.num_pages }}</span>
-        <span class="flex gap-2">
-            {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&org={{ selected }}" class="px-3 py-1.5 rounded-lg border border-zinc-200 bg-white">{% tr "Назад" %}</a>{% endif %}
-            {% if page.has_next %}<a href="?page={{ page.next_page_number }}&org={{ selected }}" class="px-3 py-1.5 rounded-lg border border-zinc-200 bg-white">{% tr "Вперёд" %}</a>{% endif %}
-        </span>
-    </div>
-    {% endif %}
-</div>
+    {% include "ui/pager.html" with anchor="audit" %}
+</section>
 {% endblock %}

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-19T15:24:39.990Z",
+        "reason": "user's redesign brief requires Inter: shared MSFS design system, self-hosted Inter woff2"
+      }
+    ]
+  }
+}

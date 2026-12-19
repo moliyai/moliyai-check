@@ -1,60 +1,57 @@
 {% extends "rules/_layout.html" %}
 {% load humanize_extra %}
-{% block crumbs %}<span>/</span><a href="{% url 'rules:organization' organization.code %}" class="hover:text-zinc-900">{{ organization.code }}</a><span>/</span><a href="{% url 'rules:version' version.pk %}?tab=simulate" class="hover:text-zinc-900">v{{ version.number }}</a><span>/</span><span>{% tr "Симуляция" %}</span>{% endblock %}
+{% block subcrumbs %}{% url 'rules:organization' organization.code as org_url %}{% url 'rules:version' version.pk as version_url %}{% tr "Симуляция" as label %}{% include "ui/crumb.html" with text=organization.name url=org_url %}{% include "ui/crumb.html" with text=version_label url=version_url|add:"?tab=simulate" %}{% include "ui/crumb.html" with text=label %}{% endblock %}
 {% block heading %}{% tr "Симуляция v" %}{{ version.number }}{% if run.baseline_version %} {% tr "против v" %}{{ run.baseline_version.number }}{% endif %}{% endblock %}
 {% block content %}
-<div class="w-full max-w-7xl space-y-6">
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm"><p class="text-xs text-zinc-500">{% tr "Проверок" %}</p><p class="text-2xl font-bold text-zinc-900">{{ run.total }}</p></div>
-        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm"><p class="text-xs text-zinc-500">{% tr "Изменился вердикт" %}</p><p class="text-2xl font-bold text-zinc-900">{{ run.summary.verdict_changed }}</p></div>
-        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm"><p class="text-xs text-zinc-500">{% tr "Изменились факторы" %}</p><p class="text-2xl font-bold text-zinc-900">{{ run.changed }}</p></div>
-    </div>
+<div class="flex flex-col gap-6">
+    <dl class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div class="card"><dt class="muted text-13">{% tr "Проверок" %}</dt><dd class="text-32 font-bold mt-1">{{ run.total }}</dd></div>
+        <div class="card"><dt class="muted text-13">{% tr "Изменился вердикт" %}</dt><dd class="text-32 font-bold mt-1">{{ run.summary.verdict_changed }}</dd></div>
+        <div class="card"><dt class="muted text-13">{% tr "Изменились факторы" %}</dt><dd class="text-32 font-bold mt-1">{{ run.changed }}</dd></div>
+    </dl>
 
-    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm overflow-x-auto">
-        <h2 class="text-sm font-semibold text-zinc-900 mb-1">{% tr "Было → стало" %}</h2>
-        <p class="text-[11px] text-zinc-500 mb-3">{% tr "Строки — вердикт по" %} {% if run.baseline_version %}v{{ run.baseline_version.number }}{% else %}{% tr "сохранённому результату" %}{% endif %}{% tr ", столбцы — по v" %}{{ version.number }}.</p>
+    <section class="card">
+        <div class="card__head"><div>
+            <h2 class="card__title">{% tr "Было → стало" %}</h2>
+            <p class="card__desc">{% tr "Строки — вердикт по" %} {% if run.baseline_version %}v{{ run.baseline_version.number }}{% else %}{% tr "сохранённому результату" %}{% endif %}{% tr ", столбцы — по v" %}{{ version.number }}.</p>
+        </div></div>
         {% if verdicts %}
-        <table class="text-xs">
-            <thead><tr><th class="text-left text-zinc-500 font-medium pr-4 pb-2">{% tr "было \ стало" %}</th>{% for v in verdicts %}<th class="text-zinc-700 font-medium px-3 pb-2 font-mono">{{ v }}</th>{% endfor %}<th class="text-zinc-500 font-medium px-3 pb-2">{% tr "всего" %}</th></tr></thead>
-            <tbody>
-                {% for row in rows %}
-                <tr class="border-t border-zinc-100">
-                    <th class="text-left font-mono text-zinc-700 font-medium pr-4 py-2">{{ row.old }}</th>
-                    {% for cell in row.cells %}<td class="text-center px-3 py-2 {% if cell.count and not cell.same %}bg-amber-50 text-amber-700 font-semibold{% elif cell.count %}text-zinc-900{% else %}text-zinc-300{% endif %}">{{ cell.count }}</td>{% endfor %}
-                    <td class="text-center px-3 py-2 text-zinc-500">{{ row.total }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% else %}<p class="text-sm text-zinc-500">{% tr "Нет завершённых проверок за выбранный период." %}</p>{% endif %}
+        <div class="overflow-x-auto">
+            <table class="table table--center">
+                <thead><tr><th>{% tr "было \ стало" %}</th>{% for v in verdicts %}<th class="mono">{{ v }}</th>{% endfor %}<th>{% tr "всего" %}</th></tr></thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>
+                        <th class="mono font-medium">{{ row.old }}</th>
+                        {% for cell in row.cells %}<td class="{% if cell.count and not cell.same %}bg-warn-bg text-warn font-semibold{% elif not cell.count %}text-muted{% endif %}">{{ cell.count }}</td>{% endfor %}
+                        <td class="muted">{{ row.total }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}<p class="muted text-14">{% tr "Нет завершённых проверок за выбранный период." %}</p>{% endif %}
         {% if by_factor %}
-        <p class="text-xs text-zinc-500 mt-4">{% tr "Чаще всего меняются:" %} {% for code, count in by_factor.items %}<span class="font-mono text-zinc-800">{{ code }}</span> ({{ count }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        <p class="muted text-13 mt-4">{% tr "Чаще всего меняются:" %} {% for code, count in by_factor.items %}<span class="mono text-text">{{ code }}</span> ({{ count }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
         {% endif %}
-    </div>
+    </section>
 
-    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <h2 class="text-sm font-semibold text-zinc-900 mb-3">{% tr "Проверки с изменениями" %}</h2>
-        <div class="divide-y divide-zinc-100">
+    <section id="changes" class="card" data-paged aria-labelledby="changes-title">
+        <div class="card__head"><h2 id="changes-title" tabindex="-1" class="card__title">{% tr "Проверки с изменениями" %}</h2></div>
+        <div class="rows" data-part="rows">
             {% for r in page %}
-            <div class="py-2.5 px-2 text-xs">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <a href="{% url 'portal:main' %}?lang=ru&organization={{ organization.code }}&check={{ r.verification.pk }}" class="font-mono font-medium text-zinc-900 hover:underline">{{ r.verification.pinfl|default:"—" }}</a>
-                    <span class="text-zinc-400">{{ r.verification.created_at|date:"d.m.Y H:i" }}</span>
-                    {% if r.verification.branch %}<span class="text-zinc-500">{{ r.verification.branch.title }}</span>{% endif %}
-                    <span class="font-mono {% if r.old_verdict != r.new_verdict %}text-amber-700 font-semibold{% else %}text-zinc-500{% endif %}">{{ r.old_verdict }} → {{ r.new_verdict }}</span>
-                </div>
-                {% if r.factor_diff %}<div class="mt-1 text-zinc-500 font-mono">{% for f in r.factor_diff %}{{ f.code }}: {{ f.old|factor_state }} → {{ f.new|factor_state }}{% if not forloop.last %}; {% endif %}{% endfor %}</div>{% endif %}
+            <div class="row">
+                <a href="{% url 'portal:main' %}?org={{ organization.code }}&check={{ r.verification.pk }}" class="link mono text-15 font-semibold">{{ r.verification.pinfl|default:"—" }}</a>
+                <span class="muted text-13">{{ r.verification.created_at|date:"d.m.Y H:i" }}</span>
+                {% if r.verification.branch %}{% badge r.verification.branch.title icon_name="building-2" %}{% endif %}
+                <span class="mono text-13 {% if r.old_verdict != r.new_verdict %}text-warn font-semibold{% else %}muted{% endif %}">{{ r.old_verdict }} → {{ r.new_verdict }}</span>
+                {% if r.factor_diff %}<p class="mono muted text-12 w-full">{% for f in r.factor_diff %}{{ f.code }}: {{ f.old|factor_state }} → {{ f.new|factor_state }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
             </div>
             {% empty %}
-            <p class="py-6 text-center text-sm text-zinc-500">{% tr "Изменений нет" %}</p>
+            <p class="muted text-14 text-center py-8">{% tr "Изменений нет" %}</p>
             {% endfor %}
         </div>
-        {% if page.has_other_pages %}
-        <div class="flex gap-2 pt-4 text-xs">
-            {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}" class="px-3 py-1.5 rounded-lg border border-zinc-200">{% tr "Назад" %}</a>{% endif %}
-            {% if page.has_next %}<a href="?page={{ page.next_page_number }}" class="px-3 py-1.5 rounded-lg border border-zinc-200">{% tr "Вперёд" %}</a>{% endif %}
-        </div>
-        {% endif %}
-    </div>
+        {% include "ui/pager.html" with anchor="changes" %}
+    </section>
 </div>
 {% endblock %}

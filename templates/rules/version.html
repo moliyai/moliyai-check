@@ -1,47 +1,41 @@
 {% extends "rules/_layout.html" %}
-{% load aos %}
-{% block crumbs %}<span>/</span><a href="{% url 'rules:organization' organization.code %}" class="hover:text-zinc-900">{{ name }}</a><span>/</span><span>v{{ version.number }}</span>{% endblock %}
+{% block subcrumbs %}{% url 'rules:organization' organization.code as org_url %}{% include "ui/crumb.html" with text=organization.name url=org_url %}{% include "ui/crumb.html" with text=version_label %}{% endblock %}
 {% block heading %}{% tr "Версия" %} {{ version.number }} {% include "rules/_badge.html" with status=version.status %}{% endblock %}
+{% block desc %}<p class="page__desc">{{ organization.name }}</p>{% endblock %}
 {% block content %}
-<div class="w-full max-w-7xl space-y-6">
+<div class="flex flex-col gap-6">
     <!-- Состояние и действия -->
-    <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm flex items-start justify-between gap-4 flex-wrap">
-        <div class="text-sm text-zinc-600 space-y-1 min-w-0">
-            <p>{{ version.comment|version_comment }}{% if version.based_on %} {% tr "· основана на" %} {{ version.based_on.organization.code }} v{{ version.based_on.number }}{% endif %}</p>
-            {% if version.status == 'draft' %}<p class="text-xs text-zinc-500">{% tr "Черновик не влияет на проверки, пока не опубликован." %}{% if organization.require_review %} {% tr "Публикацию подтверждает другой риск-администратор." %}{% endif %}</p>{% endif %}
-            {% if version.status == 'pending_review' %}<p class="text-xs text-amber-700">{% tr "Ждёт подтверждения. Отправил" %} {{ version.submitted_by }}{% tr ". Перед решением посмотрите" %} <a href="?tab=compare" class="underline">{% tr "сравнение" %}</a> {% tr "и" %} <a href="?tab=simulate" class="underline">{% tr "симуляцию" %}</a>.</p>{% endif %}
-            {% if version.status == 'published' or version.status == 'archived' %}<p class="text-xs text-zinc-500">{% tr "Опубликованные версии не меняются: правки делаются в новом черновике." %}</p>{% endif %}
-            {% if version.review_comment %}<p class="text-xs text-rose-600">{% tr "Отклонено:" %} {{ version.review_comment }}</p>{% endif %}
+    <div class="card flex items-center justify-between gap-4 flex-wrap">
+        <div class="min-w-0">
+            <p class="text-15 font-semibold">{{ version.comment|version_comment }}{% if version.based_on %} {% tr "· основана на" %} {{ version.based_on.organization.code }} v{{ version.based_on.number }}{% endif %}</p>
+            {% if version.status == 'draft' %}<p class="muted text-13 mt-1">{% tr "Черновик не влияет на проверки, пока не опубликован." %}{% if organization.require_review %} {% tr "Публикацию подтверждает другой риск-администратор." %}{% endif %}</p>{% endif %}
+            {% if version.status == 'pending_review' %}<p class="text-warn text-13 mt-1">{% tr "Ждёт подтверждения. Отправил" %} {{ version.submitted_by }}{% tr ". Перед решением посмотрите" %} <a href="?tab=compare" class="link">{% tr "сравнение" %}</a> {% tr "и" %} <a href="?tab=simulate" class="link">{% tr "симуляцию" %}</a>.</p>{% endif %}
+            {% if version.status == 'published' or version.status == 'archived' %}<p class="muted text-13 mt-1">{% tr "Опубликованные версии не меняются: правки делаются в новом черновике." %}</p>{% endif %}
+            {% if version.review_comment %}<p class="text-err text-13 mt-1">{% tr "Отклонено:" %} {{ version.review_comment }}</p>{% endif %}
         </div>
         {% if can_edit %}
         <div class="flex items-center gap-2 flex-wrap">
             {% if version.status == 'draft' %}
             <form method="post" action="{% url 'rules:version_action' version.pk %}">{% csrf_token %}
                 <input type="hidden" name="action" value="submit">
-                <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm cursor-pointer" {% if errors %}disabled title="{% tr 'Есть ошибки' %}"{% endif %}>
-                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> {% if organization.require_review %}{% tr "На подтверждение" %}{% else %}{% tr "Опубликовать" %}{% endif %}
-                </button>
+                <button type="submit" class="btn btn--primary" {% if errors %}disabled title="{% tr 'Есть ошибки' %}"{% endif %}>{% icon "upload" %}{% if organization.require_review %}{% tr "На подтверждение" %}{% else %}{% tr "Опубликовать" %}{% endif %}</button>
             </form>
             {% endif %}
             {% if can_approve %}
             <form method="post" action="{% url 'rules:version_action' version.pk %}">{% csrf_token %}
                 <input type="hidden" name="action" value="approve">
-                <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm cursor-pointer">
-                    <i data-lucide="check" class="w-3.5 h-3.5"></i> {% tr "Подтвердить и опубликовать" %}
-                </button>
+                <button type="submit" class="btn btn--primary">{% icon "check" %}{% tr "Подтвердить и опубликовать" %}</button>
             </form>
             <form method="post" action="{% url 'rules:version_action' version.pk %}" class="flex items-center gap-2">{% csrf_token %}
                 <input type="hidden" name="action" value="reject">
-                <input type="text" name="comment" required placeholder="{% tr 'Причина' %}" class="text-xs py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-zinc-50 w-44">
-                <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700 hover:bg-rose-100 transition-all cursor-pointer">{% tr "Вернуть" %}</button>
+                <input type="text" name="comment" required aria-label="{% tr 'Причина' %}" placeholder="{% tr 'Причина' %}" class="input input--filter">
+                <button type="submit" class="btn btn--danger">{% tr "Вернуть" %}</button>
             </form>
             {% endif %}
             {% if version.status == 'draft' or version.status == 'pending_review' %}
             <form method="post" action="{% url 'rules:version_action' version.pk %}" onsubmit="return confirm('{% filter escapejs %}{% tr "Удалить черновик?" %}{% endfilter %}')">{% csrf_token %}
                 <input type="hidden" name="action" value="delete">
-                <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition-all cursor-pointer">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> {% tr "Удалить черновик" %}
-                </button>
+                <button type="submit" class="btn btn--danger">{% icon "trash-2" %}{% tr "Удалить черновик" %}</button>
             </form>
             {% endif %}
         </div>
@@ -49,15 +43,15 @@
     </div>
 
     {% if errors %}
-    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-        <p class="font-semibold mb-1">{% tr "Перед публикацией нужно исправить:" %}</p>
-        <ul class="list-disc list-inside space-y-0.5 text-xs">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    <div class="note tone-warn">
+        {% icon "triangle-alert" %}
+        <div class="note__body"><p class="font-semibold">{% tr "Перед публикацией нужно исправить:" %}</p><ul class="list-disc list-inside mt-1">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
     </div>
     {% endif %}
 
-    <details class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-zinc-700" {% if tab == 'rules' and not errors %}open{% endif %}>
-        <summary class="cursor-pointer font-semibold text-blue-700">{% tr "Как это работает — коротко" %}</summary>
-        <ol class="mt-2 space-y-1 list-decimal list-inside text-sm">
+    <details class="box text-14" {% if tab == 'rules' and not errors %}open{% endif %}>
+        <summary class="font-semibold">{% tr "Как это работает — коротко" %}</summary>
+        <ol class="text-text-2 mt-2 flex flex-col gap-1 list-decimal list-inside">
             <li><b>{% tr "Стоп-факторы" %}</b> {% tr "проверяют клиента по отчёту КАТМ и данным МИБ. Каждый даёт «пройдено», «отказ» или «ручная проверка»." %}</li>
             <li><b>{% tr "Ключевой" %}</b> {% tr "фактор отказывает без исключений. По" %} <b>{% tr "второстепенному" %}</b> {% tr "отказ может смягчить исключение." %}</li>
             <li><b>{% tr "Исключения" %}</b> {% tr "заменяют результат фактора, например для постоянных клиентов." %}</li>
@@ -67,26 +61,21 @@
     </details>
 
     <!-- Вкладки -->
-    <div class="flex p-1 bg-zinc-100 rounded-lg text-xs font-medium gap-1 flex-wrap">
+    <nav class="seg seg--scroll" aria-label="{{ t.nav_label }}">
+        <span class="seg-thumb" aria-hidden="true"></span>
         {% for code, label in tabs %}
-        <a href="?tab={{ code }}" class="flex-1 py-2 px-2 rounded-md text-center {% if code == tab %}bg-white shadow-sm font-semibold text-zinc-900{% else %}text-zinc-500 hover:text-zinc-900{% endif %} transition-all">{{ label }}</a>
+        <a href="?tab={{ code }}" class="seg-item" data-value="{{ code }}" {% if code == tab %}aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
-    </div>
+    </nav>
+    <script>SegmentedLinks(document.currentScript.previousElementSibling, 'version');</script>
 
-    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-        {% if tab == 'rules' or tab == 'exceptions' or tab == 'verdicts' %}
-            {% include "rules/_items.html" %}
-        {% elif tab == 'sources' %}
-            {% include "rules/_sources.html" %}
-        {% elif tab == 'params' %}
-            {% include "rules/_params.html" %}
-        {% elif tab == 'compare' %}
-            {% include "rules/_compare.html" %}
-        {% elif tab == 'simulate' %}
-            {% include "rules/_simulate.html" %}
-        {% else %}
-            {% include "rules/_dicts.html" %}
-        {% endif %}
+    <div class="card">
+        {% if tab == 'rules' or tab == 'exceptions' or tab == 'verdicts' %}{% include "rules/_items.html" %}
+        {% elif tab == 'sources' %}{% include "rules/_sources.html" %}
+        {% elif tab == 'params' %}{% include "rules/_params.html" %}
+        {% elif tab == 'compare' %}{% include "rules/_compare.html" %}
+        {% elif tab == 'simulate' %}{% include "rules/_simulate.html" %}
+        {% else %}{% include "rules/_dicts.html" %}{% endif %}
     </div>
 </div>
 {% endblock %}

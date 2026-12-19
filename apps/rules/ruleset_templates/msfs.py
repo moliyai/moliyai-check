@@ -231,7 +231,7 @@ VERDICTS = [
     {"priority": 10, "code": "hard_reject", "badge": "rose",
      "title": i18n("Отказ", "Rad etildi", "Рад этилди"),
      "condition": m("results.has_reject", "eq", True, tags=["hard"])},
-    {"priority": 20, "code": "underwriter", "badge": "rose",
+    {"priority": 20, "code": "underwriter", "badge": "amber",
      "title": i18n("К андеррайтеру", "Anderrayterga", "Андеррайтерга"),
      "condition": m("results.has_reject", "eq", True)},
     {"priority": 30, "code": "manual_review", "badge": "amber",

@@ -1,45 +1,39 @@
 {% extends "base.html" %}
 {% block title %}API v1 — Automated Onboarding{% endblock %}
-{% block header_badge %}
-<div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-600">
-    <i data-lucide="code" class="w-3.5 h-3.5 text-zinc-800"></i> API v1
-</div>
-{% endblock %}
-{% block header_title %}
-<h1 class="text-3xl font-bold tracking-tight text-zinc-900">{{ info.title }}</h1>
-<p class="text-sm text-zinc-500 mt-1">{% tr "Версия" %} {{ info.version }} · <a href="{% url 'api:openapi' %}" class="underline">openapi.json</a> {% tr "(для Swagger Editor, Postman, Insomnia)" %}</p>
-{% endblock %}
+{% block crumbs %}{% include "ui/crumb.html" with text="API v1" %}{% endblock %}
+{% block heading %}{{ info.title }}{% endblock %}
+{% block desc %}<p class="page__desc">{% tr "Версия" %} {{ info.version }} · <a href="{% url 'api:openapi' %}" class="link">openapi.json</a> {% tr "(для Swagger Editor, Postman, Insomnia)" %}</p>{% endblock %}
 {% block content %}
-<div class="w-full max-w-7xl space-y-6">
-    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm text-sm text-zinc-700 space-y-2">
+<div class="flex flex-col gap-6">
+    <div class="card flex flex-col gap-2 text-14 text-text-2">
         {% for line in info.description.splitlines %}{% if line %}<p>{{ line }}</p>{% endif %}{% endfor %}
-        <p>{% tr "Базовый адрес:" %} <span class="font-mono">{{ server }}</span>{% tr ". Заголовок:" %} <span class="font-mono">Authorization: Bearer &lt;{% tr "ключ" %}&gt;</span>{% tr ". Ошибки HTTP:" %} <span class="font-mono">{"error": {"code", "message", "fields"}}</span>.</p>
+        <p>{% tr "Базовый адрес:" %} <span class="mono">{{ server }}</span>{% tr ". Заголовок:" %} <span class="mono">Authorization: Bearer &lt;{% tr "ключ" %}&gt;</span>{% tr ". Ошибки HTTP:" %} <span class="mono">{"error": {"code", "message", "fields"}}</span>.</p>
     </div>
 
     {% for e in endpoints %}
-    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm space-y-3">
+    <div class="card flex flex-col gap-3">
         <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2 py-0.5 rounded-md text-xs font-bold font-mono {% if e.method == 'GET' %}bg-blue-50 text-blue-700 border border-blue-200{% elif e.method == 'POST' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-amber-50 text-amber-700 border border-amber-200{% endif %}">{{ e.method }}</span>
-            <span class="font-mono text-sm font-semibold text-zinc-900">{{ e.path }}</span>
-            <span class="text-sm text-zinc-500">— {{ e.summary }}</span>
+            <span class="badge badge--code {% if e.method == 'GET' %}tone-info{% elif e.method == 'POST' %}tone-ok{% else %}tone-warn{% endif %}">{{ e.method }}</span>
+            <span class="mono text-15 font-semibold">{{ e.path }}</span>
+            <span class="muted text-14">— {{ e.summary }}</span>
         </div>
         {% if e.parameters %}
-        <div class="text-xs text-zinc-600">{% for p in e.parameters %}<span class="font-mono">{{ p.name }}</span> ({{ p.in }}{% if p.schema.enum %}: {{ p.schema.enum|join:", " }}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}</div>
+        <div class="text-13 text-text-2">{% for p in e.parameters %}<span class="mono">{{ p.name }}</span> ({{ p.in }}{% if p.schema.enum %}: {{ p.schema.enum|join:", " }}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}</div>
         {% endif %}
-        {% if e.pdf_body %}<p class="text-xs text-zinc-600">{% tr "Тело: файл PDF," %} <span class="font-mono">Content-Type: application/pdf</span></p>{% endif %}
+        {% if e.pdf_body %}<p class="text-13 text-text-2">{% tr "Тело: файл PDF," %} <span class="mono">Content-Type: application/pdf</span></p>{% endif %}
         {% if e.body %}{% include "api/_fields.html" with rows=e.body %}{% endif %}
-        <div class="text-xs text-zinc-600 flex flex-wrap gap-x-4 gap-y-1">{% for r in e.responses %}<span><span class="font-mono font-semibold">{{ r.code }}</span> {{ r.description }}</span>{% endfor %}</div>
+        <div class="text-13 text-text-2 flex flex-wrap gap-4">{% for r in e.responses %}<span><span class="mono font-semibold">{{ r.code }}</span> {{ r.description }}</span>{% endfor %}</div>
     </div>
     {% endfor %}
 
-    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm space-y-3">
-        <h2 class="text-base font-semibold text-zinc-900">{% tr "Проверка (ответ GET /checks/{request_id})" %}</h2>
+    <div class="card flex flex-col gap-3">
+        <h2 class="card__title">{% tr "Проверка (ответ GET /checks/{request_id})" %}</h2>
         {% include "api/_fields.html" with rows=check_fields %}
     </div>
 
-    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm space-y-2 text-xs">
-        <h2 class="text-base font-semibold text-zinc-900">{% tr "Пример" %}</h2>
-<pre class="font-mono text-zinc-700 whitespace-pre-wrap">curl -X POST {{ server }}/checks \
+    <div class="card flex flex-col gap-3 text-13">
+        <h2 class="card__title">{% tr "Пример" %}</h2>
+<pre class="panel text-text-2 whitespace-pre-wrap break-all">curl -X POST {{ server }}/checks \
   -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d '{"request_id": "app-1", "check_mode": "katm_loader", "client_type": "new",
        "pinfl": "12345678901234", "doc_series": "AD", "doc_number": "1234567",
