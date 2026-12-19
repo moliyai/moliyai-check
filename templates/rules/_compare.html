@@ -1,0 +1,37 @@
+<form method="get" class="flex items-center gap-2 mb-4 flex-wrap">
+    <input type="hidden" name="tab" value="compare">
+    <span class="text-xs text-zinc-500">{% tr "Что изменилось в v" %}{{ version.number }} {% tr "относительно" %}</span>
+    <select name="with" onchange="this.form.submit()" class="text-xs py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-zinc-50">
+        {% for v in others %}<option value="{{ v.pk }}" {% if other and v.pk == other.pk %}selected{% endif %}>{{ v.organization.code }} v{{ v.number }} ({{ v.get_status_display }})</option>{% endfor %}
+    </select>
+</form>
+{% if not other %}
+<p class="text-sm text-zinc-500">{% tr "Сравнивать не с чем: это первая версия продукта." %}</p>
+{% elif not sections %}
+<p class="text-sm text-zinc-500">{% tr "Версии совпадают." %}</p>
+{% else %}
+<div class="space-y-5">
+    {% for section in sections %}
+    <div>
+        <h3 class="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">{{ section.title }}</h3>
+        <div class="space-y-2">
+            {% for item in section.items %}
+            <div class="p-3 rounded-lg border {% if item.status == 'added' %}border-emerald-200 bg-emerald-50{% elif item.status == 'removed' %}border-rose-200 bg-rose-50{% else %}border-zinc-200{% endif %}">
+                <div class="text-sm font-medium text-zinc-900">
+                    <span class="font-mono">{{ item.key }}</span>
+                    <span class="text-xs text-zinc-500">— {% if item.status == 'added' %}{% tr "добавлено" %}{% elif item.status == 'removed' %}{% tr "удалено" %}{% else %}{% tr "изменено" %}{% endif %}</span>
+                </div>
+                {% for c in item.changes %}
+                <div class="mt-1.5 text-xs grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <span class="text-zinc-500">{{ c.field }}</span>
+                    <span class="font-mono text-rose-700 break-all">{{ c.old }}</span>
+                    <span class="font-mono text-emerald-700 break-all">{{ c.new }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}

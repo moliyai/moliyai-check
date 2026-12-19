@@ -1,0 +1,222 @@
+{% extends "rules/_layout.html" %}
+{% load humanize_extra %}
+{% block extra_head %}{% include "rules/_editor_head.html" %}{% endblock %}
+{% block crumbs %}<span>/</span><a href="{% url 'rules:organization' organization.code %}" class="hover:text-zinc-900">{{ organization.code }}</a><span>/</span><a href="{% url 'rules:version' version.pk %}?tab=rules" class="hover:text-zinc-900">v{{ version.number }}</a><span>/</span><span>{% if obj.code %}{{ obj.code }}{% else %}{% tr "новый стоп-фактор" %}{% endif %}</span>{% endblock %}
+{% block heading %}{% if obj %}{{ obj.code }} — {{ obj.title|i18n:lang }}{% else %}{% tr "Новый стоп-фактор" %}{% endif %}{% endblock %}
+{% block content %}
+{% include "rules/_form_errors.html" %}
+{{ catalog|json_script:"catalog" }}
+{{ initial_json|json_script:"initial" }}
+<script>RuleEditor.setCatalog(JSON.parse(document.getElementById('catalog').textContent));</script>
+
+{% if human %}
+<div class="w-full max-w-5xl mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4">
+    <p class="text-xs font-semibold text-blue-700 mb-1">{% tr "Сейчас фактор работает так" %}</p>
+    {% for line in human.lines %}<p class="text-sm text-zinc-800">{{ line|result_words }}</p>{% endfor %}
+    {% if human.details %}<ul class="mt-1 text-xs text-zinc-600 list-disc list-inside">{% for d in human.details %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+
+<form method="post" class="w-full max-w-5xl space-y-6"
+      x-data="ruleEditor(JSON.parse(document.getElementById('initial').textContent))" @submit="serialize($el)">
+    {% csrf_token %}
+    {{ form.metric }}{{ form.metric_params }}{{ form.threshold_default }}{{ form.threshold_cases }}{{ form.outcomes }}{{ form.guards }}
+    <fieldset class="space-y-6 min-w-0" {% if not editable %}disabled{% endif %}>
+
+        <!-- Шаг 1 -->
+        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm space-y-3">
+            <h2 class="text-sm font-semibold text-zinc-900"><span class="inline-flex w-6 h-6 rounded-full bg-zinc-900 text-white text-xs items-center justify-center mr-1">1</span> {% tr "Что проверяем" %}</h2>
+            <p class="text-xs text-zinc-500">{% tr "Выберите показатель из отчёта КАТМ, данных МИБ или нашей истории. Уточнения (период, какие кредиты) можно не трогать — тогда берутся обычные значения." %}</p>
+            <div x-init="mountMetric($el)"></div>
+            <div id="metric-params" x-init="mountParams($el)"></div>
+        </div>
+
+        <!-- Шаг 2 -->
+        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm space-y-3">
+            <h2 class="text-sm font-semibold text-zinc-900"><span class="inline-flex w-6 h-6 rounded-full bg-zinc-900 text-white text-xs items-center justify-center mr-1">2</span> {% tr "Когда срабатывает" %}</h2>
+            <p class="text-xs text-zinc-500">{% tr "Строки проверяются сверху вниз — срабатывает первая подходящая." %}</p>
+
+            <template x-for="(o, i) in outcomes" :key="o._id">
+                <div class="p-3 rounded-lg border border-zinc-200 bg-zinc-50/50 space-y-2">
+                    <div class="flex items-center gap-2 flex-wrap text-sm">
+                        <select class="text-sm py-1.5 px-2 rounded-lg border border-zinc-200 bg-white font-semibold" x-model="o.result" @change="dirty = true"
+                                :class="{'text-rose-700': o.result === 'reject', 'text-amber-700': o.result === 'manual', 'text-emerald-700': o.result === 'pass'}">
+                            <option value="reject">{% tr "Отказ" %}</option><option value="manual">{% tr "Ручная проверка" %}</option><option value="pass">{% tr "Пройдено" %}</option>
+                        </select>
+                        <span class="text-zinc-600">{% tr ", если" %}</span>
+
+                        <template x-if="isSimple(o)">
+                            <span class="inline-flex items-center gap-2 flex-wrap">
+                                <span class="font-medium text-zinc-900" x-text="lc(metricName())"></span>
+                                <template x-if="metricType() === 'bool'">
+                                    <select class="text-sm py-1.5 px-2 rounded-lg border border-zinc-200 bg-white" :value="String(o.when.value !== false)"
+                                            @change="o.when.op = 'eq'; o.when.value = $event.target.value === 'true'; dirty = true">
+                                        <option value="true">{% tr "— да" %}</option><option value="false">{% tr "— нет" %}</option>
+                                    </select>
+                                </template>
+                                <template x-if="metricType() !== 'bool'">
+                                    <span class="inline-flex items-center gap-2 flex-wrap">
+                                        <select class="text-sm py-1.5 px-2 rounded-lg border border-zinc-200 bg-white" x-model="o.when.op" @change="dirty = true">
+                                            <template x-for="[op, label] in simpleOps()" :key="op"><option :value="op" x-text="label" :selected="op === o.when.op"></option></template>
+                                        </select>
+                                        <template x-if="mode(o) === 'number'">
+                                            <span class="inline-flex items-center gap-1">
+                                                <input type="text" inputmode="decimal" class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-36 text-right font-mono"
+                                                       :value="fmt(o.when.value)" @change="o.when.value = parse($event.target.value); $event.target.value = fmt(o.when.value); dirty = true">
+                                                <span class="text-xs text-zinc-500" x-text="unit()"></span>
+                                            </span>
+                                        </template>
+                                        <template x-if="mode(o) === 'param'">
+                                            <span class="inline-flex items-center gap-1 text-xs">
+                                                <select class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white" x-model="o.when.value.param" @change="dirty = true">
+                                                    <template x-for="[p, label] in params_()" :key="p"><option :value="p" x-text="label" :selected="p === o.when.value.param"></option></template>
+                                                </select>
+                                                ×
+                                                <input type="number" step="any" class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white w-16" :value="o.when.value.mul || 1"
+                                                       @change="o.when.value.mul = Number($event.target.value); dirty = true">
+                                            </span>
+                                        </template>
+                                        <template x-if="mode(o) === 'threshold'"><span class="text-sm font-medium text-zinc-900">{% tr "порога (задаётся ниже)" %}</span></template>
+                                        <select class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white text-zinc-500" title="{% tr 'Откуда берётся число' %}"
+                                                :value="mode(o)" @change="setMode(o, $event.target.value)">
+                                            <option value="number">{% tr "число" %}</option><option value="param">{% tr "из общих значений" %}</option><option value="threshold">{% tr "порог" %}</option>
+                                        </select>
+                                    </span>
+                                </template>
+                            </span>
+                        </template>
+                        <template x-if="!isSimple(o)">
+                            <span class="text-xs text-zinc-500">{% tr "выполнены условия ниже" %}</span>
+                        </template>
+
+                        <span class="ml-auto flex gap-2 text-xs">
+                            <button type="button" class="text-zinc-400 hover:text-zinc-900 cursor-pointer" @click="move('outcomes', i, -1)" title="{% tr 'Выше' %}">↑</button>
+                            <button type="button" class="text-zinc-400 hover:text-zinc-900 cursor-pointer" @click="move('outcomes', i, 1)" title="{% tr 'Ниже' %}">↓</button>
+                            <button type="button" class="text-zinc-400 hover:text-rose-600 cursor-pointer" @click="remove('outcomes', i)">{% tr "удалить" %}</button>
+                        </span>
+                    </div>
+                    <template x-if="isSimple(o)">
+                        <button type="button" class="text-[11px] text-zinc-500 hover:text-zinc-900 underline cursor-pointer" @click="makeComplex(o)">{% tr "нужно несколько условий или другой показатель" %}</button>
+                    </template>
+                    <template x-if="!isSimple(o)">
+                        <div x-init="mount($el, o, 'when', true)"></div>
+                    </template>
+                </div>
+            </template>
+            <button type="button" class="text-sm text-zinc-700 hover:text-zinc-900 cursor-pointer" @click="addOutcome()">{% tr "+ добавить строку" %}</button>
+
+            <template x-if="usesThreshold()">
+                <div class="p-3 rounded-lg border border-zinc-200 space-y-2">
+                    <div class="flex items-center gap-2 text-sm flex-wrap">
+                        <span class="font-medium text-zinc-900">{% tr "Порог" %}</span>
+                        <input type="text" class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-36 text-right font-mono"
+                               :value="thresholdText(thresholdDefault)" @change="thresholdDefault = parseThreshold($event.target.value); dirty = true">
+                        <span class="text-xs text-zinc-500" x-text="unit()"></span>
+                        <span class="text-xs text-zinc-400">{% tr "обычный; ниже — особые случаи" %}</span>
+                    </div>
+                    <template x-for="(c, i) in thresholdCases" :key="c._id">
+                        <div class="pl-3 border-l-2 border-zinc-200 space-y-1.5">
+                            <div class="flex items-center gap-2 text-sm flex-wrap">
+                                <span class="text-zinc-600">{% tr "Порог" %}</span>
+                                <input type="text" class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-36 text-right font-mono"
+                                       :value="thresholdText(c.value)" @change="c.value = parseThreshold($event.target.value); dirty = true">
+                                <span class="text-xs text-zinc-500" x-text="unit()"></span>
+                                <span class="text-zinc-600">{% tr ", если:" %}</span>
+                                <button type="button" class="ml-auto text-xs text-zinc-400 hover:text-rose-600 cursor-pointer" @click="remove('thresholdCases', i)">{% tr "удалить" %}</button>
+                            </div>
+                            <div x-init="mount($el, c, 'when', false)"></div>
+                        </div>
+                    </template>
+                    <button type="button" class="text-xs text-zinc-700 hover:text-zinc-900 cursor-pointer" @click="add('thresholdCases', {value: 0, when: {}})">{% tr "+ особый порог" %}</button>
+                </div>
+            </template>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <label class="text-sm text-zinc-700 flex items-center gap-2 flex-wrap">{% tr "Если ни одна строка не подошла:" %} {{ form.default_result }}</label>
+                <label class="text-sm text-zinc-700 flex items-center gap-2 flex-wrap">{% tr "Если данных о клиенте нет:" %} {{ form.on_missing }}</label>
+            </div>
+        </div>
+
+        <!-- Шаг 3 -->
+        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm space-y-4">
+            <h2 class="text-sm font-semibold text-zinc-900"><span class="inline-flex w-6 h-6 rounded-full bg-zinc-900 text-white text-xs items-center justify-center mr-1">3</span> {% tr "Название и важность" %}</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {% include "rules/_field.html" with field=form.code %}
+            </div>
+            <div class="space-y-1.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {% include "rules/_field.html" with field=form.title_ru %}
+                    {% include "rules/_field.html" with field=form.title_uz_lat %}
+                    {% include "rules/_field.html" with field=form.title_uz_cyr %}
+                </div>
+                <p class="text-[11px] text-zinc-500">{% tr "Оператор видит название на языке портала. Пустое поле — покажется название на русском." %}</p>
+            </div>
+            <div class="space-y-1.5">
+                <span class="text-xs font-semibold text-zinc-700">{% tr "Важность" %}</span>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {% with current=form.level.value|stringformat:"s" %}
+                    <label class="flex items-start gap-2 p-3 rounded-lg border border-zinc-200 cursor-pointer hover:bg-zinc-50">
+                        <input type="radio" name="level" value="1" class="mt-1 accent-zinc-900" {% if current == "1" %}checked{% endif %}>
+                        <span><span class="text-sm font-semibold text-rose-700">{% tr "Ключевой" %}</span><span class="block text-xs text-zinc-500">{% tr "отказ без исключений" %}</span></span>
+                    </label>
+                    <label class="flex items-start gap-2 p-3 rounded-lg border border-zinc-200 cursor-pointer hover:bg-zinc-50">
+                        <input type="radio" name="level" value="2" class="mt-1 accent-zinc-900" {% if current == "2" %}checked{% endif %}>
+                        <span><span class="text-sm font-semibold text-amber-700">{% tr "Второстепенный" %}</span><span class="block text-xs text-zinc-500">{% tr "отказ можно смягчить исключением" %}</span></span>
+                    </label>
+                    <label class="flex items-start gap-2 p-3 rounded-lg border border-zinc-200 cursor-pointer hover:bg-zinc-50">
+                        <input type="radio" name="level" value="" class="mt-1 accent-zinc-900" {% if current == "" or current == "None" %}checked{% endif %}>
+                        <span><span class="text-sm font-semibold text-zinc-700">{% tr "Без уровня" %}</span><span class="block text-xs text-zinc-500">{% tr "отдельная проверка" %}</span></span>
+                    </label>
+                    {% endwith %}
+                </div>
+            </div>
+            {% include "rules/_field.html" with field=form.is_enabled %}
+        </div>
+
+        <!-- Дополнительно -->
+        <details class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <summary class="cursor-pointer text-sm font-semibold text-zinc-700">{% tr "Дополнительные настройки — для опытных пользователей" %}</summary>
+            <div class="mt-4 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {% include "rules/_field.html" with field=form.eval_order %}
+                    {% include "rules/_field.html" with field=form.tags %}
+                    {% include "rules/_field.html" with field=form.short_circuit %}
+                </div>
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold text-zinc-700">{% tr "Для кого применяется (пусто — для всех)" %}</p>
+                    {% include "rules/_field.html" with field=form.client_types %}
+                    {% include "rules/_field.html" with field=form.check_modes %}
+                    {% include "rules/_field.html" with field=form.channels %}
+                </div>
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold text-zinc-700">{% tr "Если отчёт неполный" %}</p>
+                    <p class="text-[11px] text-zinc-500">{% tr "Проверяется после исключений. Обычно: «если все договоры в отчёте прочитаны — нет, то ручная проверка»." %}</p>
+                    <template x-for="(g, i) in guards" :key="g._id">
+                        <div class="p-2 rounded-lg border border-zinc-200 space-y-1.5">
+                            <div class="flex items-center gap-2 text-xs flex-wrap">
+                                <span class="text-zinc-600">{% tr "тогда" %}</span>
+                                <select class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white" x-model="g.result" @change="dirty = true">
+                                    <option value="manual">{% tr "Ручная проверка" %}</option><option value="reject">{% tr "Отказ" %}</option><option value="pass">{% tr "Пройдено" %}</option>
+                                </select>
+                                <label class="inline-flex items-center gap-1 text-zinc-600"><input type="checkbox" class="w-4 h-4 accent-zinc-900" x-model="g.keep_reject"> {% tr "найденный отказ оставить" %}</label>
+                                <button type="button" class="ml-auto text-[11px] text-zinc-400 hover:text-rose-600 cursor-pointer" @click="remove('guards', i)">{% tr "удалить" %}</button>
+                            </div>
+                            <div x-init="mount($el, g, 'when', false)"></div>
+                        </div>
+                    </template>
+                    <button type="button" class="text-xs text-zinc-700 hover:text-zinc-900 cursor-pointer" @click="add('guards', {result: 'manual', keep_reject: true, reason: 'manual_review', when: {all: [{metric: 'katm.contracts_complete', op: 'eq', value: false}]}})">{% tr "+ проверка полноты отчёта" %}</button>
+                </div>
+                {% include "rules/_field.html" with field=form.display %}
+            </div>
+        </details>
+    </fieldset>
+
+    {% if editable %}
+    <div class="flex items-center gap-3 sticky bottom-0 bg-zinc-50 py-3">
+        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm cursor-pointer"><i data-lucide="save" class="w-4 h-4"></i> {% tr "Сохранить" %}</button>
+        <a href="{% url 'rules:version' version.pk %}?tab=rules" class="text-sm text-zinc-600 hover:text-zinc-900">{% tr "Отмена" %}</a>
+        <span x-show="dirty" class="text-xs text-amber-700">{% tr "есть несохранённые изменения" %}</span>
+    </div>
+    {% endif %}
+</form>
+{% endblock %}

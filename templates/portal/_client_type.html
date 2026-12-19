@@ -1,0 +1,36 @@
+<div id="client-type-container" class="space-y-1.5 p-3 rounded-lg border border-zinc-200 bg-zinc-50/70 transition-all">
+    <div class="flex items-center justify-between">
+        <label class="text-xs font-semibold text-zinc-700 flex items-center gap-1.5">
+            <i data-lucide="users" class="w-3.5 h-3.5 text-zinc-500"></i>
+            <span>{{ t.client_type_label }}</span>
+            <span class="text-rose-500 font-bold" title="{{ t.client_type_required_hint }}">*</span>
+        </label>
+        <span class="text-[10px] text-zinc-400 font-medium uppercase tracking-wider">{{ t.client_type_required_hint }}</span>
+    </div>
+    <div class="grid grid-cols-2 gap-2 pt-0.5">
+        <div id="client-type-new-card" onclick="handleClientTypeChange('new')"
+             class="client-type-card flex items-center gap-2 p-2.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-100/70 cursor-pointer transition-all select-none shadow-sm">
+            <input type="radio" name="client_type_radio" id="client_type_new" value="new" {% if form.client_type == 'new' %}checked{% endif %}
+                   onclick="event.stopPropagation()" onchange="handleClientTypeChange('new')"
+                   class="w-4 h-4 text-zinc-900 border-zinc-300 focus:ring-zinc-900 cursor-pointer accent-zinc-900 shrink-0"/>
+            <div class="flex flex-col min-w-0">
+                <span class="text-xs font-semibold text-zinc-800 leading-tight">{{ t.client_type_new }}</span>
+                <span class="text-[10px] text-zinc-400 leading-tight truncate mt-0.5">{{ t.client_type_new_desc }}</span>
+            </div>
+        </div>
+        <div id="client-type-old-card" onclick="handleClientTypeChange('old')"
+             class="client-type-card flex items-center gap-2 p-2.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-100/70 cursor-pointer transition-all select-none shadow-sm">
+            <input type="radio" name="client_type_radio" id="client_type_old" value="old" {% if form.client_type == 'old' %}checked{% endif %}
+                   onclick="event.stopPropagation()" onchange="handleClientTypeChange('old')"
+                   class="w-4 h-4 text-zinc-900 border-zinc-300 focus:ring-zinc-900 cursor-pointer accent-zinc-900 shrink-0"/>
+            <div class="flex flex-col min-w-0">
+                <span class="text-xs font-semibold text-zinc-800 leading-tight">{{ t.client_type_old }}</span>
+                <span class="text-[10px] text-zinc-400 leading-tight truncate mt-0.5">{{ t.client_type_old_desc }}</span>
+            </div>
+        </div>
+    </div>
+    <div id="client-type-error" class="hidden text-[11px] text-rose-600 font-medium flex items-center gap-1 pt-1">
+        <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i>
+        <span>{{ t.err_client_type_required }}</span>
+    </div>
+</div>

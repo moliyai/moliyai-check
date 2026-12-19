@@ -1,0 +1,30 @@
+<p class="text-xs text-zinc-500 mb-4">{% tr 'Значения, на которые ссылаются правила: {"param": "BRV_AMOUNT", "mul": 3}.' %}</p>
+<div class="divide-y divide-zinc-100 mb-4">
+    {% for p in params %}
+    <form method="post" action="{% url 'rules:params_save' version.pk %}" class="py-2 flex items-center gap-3 flex-wrap">
+        {% csrf_token %}
+        <input type="hidden" name="key" value="{{ p.key }}">
+        <input type="hidden" name="id" value="{{ p.pk }}">
+        <span class="font-mono text-sm text-zinc-900 w-64">{{ p.key }}</span>
+        <input type="text" name="value" value="{% if p.value_type == 'list' %}{{ p.value|join:', ' }}{% else %}{{ p.value }}{% endif %}" {% if not editable %}disabled{% endif %} class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-40 font-mono">
+        <select name="value_type" {% if not editable %}disabled{% endif %} class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white">
+            {% for value, label in param_types %}<option value="{{ value }}" {% if value == p.value_type %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <span class="text-xs text-zinc-500 flex-1">{{ p.description|tr }}</span>
+        {% if editable %}
+        <button type="submit" name="action" value="save" class="px-2.5 py-1 rounded-md bg-white border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer">{% tr "Сохранить" %}</button>
+        <button type="submit" name="action" value="delete" class="p-1 rounded-md text-zinc-400 hover:text-rose-600 cursor-pointer" title="{% tr 'Удалить' %}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        {% endif %}
+    </form>
+    {% endfor %}
+</div>
+{% if editable %}
+<form method="post" action="{% url 'rules:params_save' version.pk %}" class="flex items-center gap-3 flex-wrap p-3 rounded-lg border border-dashed border-zinc-200">
+    {% csrf_token %}
+    <input type="text" name="key" placeholder="{% tr 'НОВЫЙ_ПАРАМЕТР' %}" required class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-64 font-mono uppercase">
+    <input type="text" name="value" placeholder="{% tr 'значение' %}" required class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-40 font-mono">
+    <select name="value_type" class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white">{% for value, label in param_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+    <input type="text" name="description" placeholder="{% tr 'описание' %}" class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white flex-1">
+    <button type="submit" name="action" value="save" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 cursor-pointer"><i data-lucide="plus" class="w-3.5 h-3.5"></i> {% tr "Добавить" %}</button>
+</form>
+{% endif %}

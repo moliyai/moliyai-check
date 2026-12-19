@@ -1,0 +1,14 @@
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    {% include "rules/_field.html" with field=form.name %}
+    {% include "rules/_field.html" with field=form.code %}
+    {% include "rules/_field.html" with field=form.type %}
+    <div></div>
+    {% include "rules/_field.html" with field=form.contract_number %}
+    {% include "rules/_field.html" with field=form.contract_date %}
+</div>
+{% include "rules/_field.html" with field=form.check_modes %}
+{% include "rules/_field.html" with field=form.channels %}
+<div class="flex flex-wrap gap-6">
+    {% include "rules/_field.html" with field=form.require_review %}
+    {% include "rules/_field.html" with field=form.is_active %}
+</div>

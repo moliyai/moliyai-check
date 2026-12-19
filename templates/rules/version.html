@@ -1,0 +1,92 @@
+{% extends "rules/_layout.html" %}
+{% load aos %}
+{% block crumbs %}<span>/</span><a href="{% url 'rules:organization' organization.code %}" class="hover:text-zinc-900">{{ name }}</a><span>/</span><span>v{{ version.number }}</span>{% endblock %}
+{% block heading %}{% tr "Версия" %} {{ version.number }} {% include "rules/_badge.html" with status=version.status %}{% endblock %}
+{% block content %}
+<div class="w-full max-w-7xl space-y-6">
+    <!-- Состояние и действия -->
+    <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm flex items-start justify-between gap-4 flex-wrap">
+        <div class="text-sm text-zinc-600 space-y-1 min-w-0">
+            <p>{{ version.comment|version_comment }}{% if version.based_on %} {% tr "· основана на" %} {{ version.based_on.organization.code }} v{{ version.based_on.number }}{% endif %}</p>
+            {% if version.status == 'draft' %}<p class="text-xs text-zinc-500">{% tr "Черновик не влияет на проверки, пока не опубликован." %}{% if organization.require_review %} {% tr "Публикацию подтверждает другой риск-администратор." %}{% endif %}</p>{% endif %}
+            {% if version.status == 'pending_review' %}<p class="text-xs text-amber-700">{% tr "Ждёт подтверждения. Отправил" %} {{ version.submitted_by }}{% tr ". Перед решением посмотрите" %} <a href="?tab=compare" class="underline">{% tr "сравнение" %}</a> {% tr "и" %} <a href="?tab=simulate" class="underline">{% tr "симуляцию" %}</a>.</p>{% endif %}
+            {% if version.status == 'published' or version.status == 'archived' %}<p class="text-xs text-zinc-500">{% tr "Опубликованные версии не меняются: правки делаются в новом черновике." %}</p>{% endif %}
+            {% if version.review_comment %}<p class="text-xs text-rose-600">{% tr "Отклонено:" %} {{ version.review_comment }}</p>{% endif %}
+        </div>
+        {% if can_edit %}
+        <div class="flex items-center gap-2 flex-wrap">
+            {% if version.status == 'draft' %}
+            <form method="post" action="{% url 'rules:version_action' version.pk %}">{% csrf_token %}
+                <input type="hidden" name="action" value="submit">
+                <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm cursor-pointer" {% if errors %}disabled title="{% tr 'Есть ошибки' %}"{% endif %}>
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> {% if organization.require_review %}{% tr "На подтверждение" %}{% else %}{% tr "Опубликовать" %}{% endif %}
+                </button>
+            </form>
+            {% endif %}
+            {% if can_approve %}
+            <form method="post" action="{% url 'rules:version_action' version.pk %}">{% csrf_token %}
+                <input type="hidden" name="action" value="approve">
+                <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm cursor-pointer">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i> {% tr "Подтвердить и опубликовать" %}
+                </button>
+            </form>
+            <form method="post" action="{% url 'rules:version_action' version.pk %}" class="flex items-center gap-2">{% csrf_token %}
+                <input type="hidden" name="action" value="reject">
+                <input type="text" name="comment" required placeholder="{% tr 'Причина' %}" class="text-xs py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-zinc-50 w-44">
+                <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700 hover:bg-rose-100 transition-all cursor-pointer">{% tr "Вернуть" %}</button>
+            </form>
+            {% endif %}
+            {% if version.status == 'draft' or version.status == 'pending_review' %}
+            <form method="post" action="{% url 'rules:version_action' version.pk %}" onsubmit="return confirm('{% filter escapejs %}{% tr "Удалить черновик?" %}{% endfilter %}')">{% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition-all cursor-pointer">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> {% tr "Удалить черновик" %}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    {% if errors %}
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        <p class="font-semibold mb-1">{% tr "Перед публикацией нужно исправить:" %}</p>
+        <ul class="list-disc list-inside space-y-0.5 text-xs">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    <details class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-zinc-700" {% if tab == 'rules' and not errors %}open{% endif %}>
+        <summary class="cursor-pointer font-semibold text-blue-700">{% tr "Как это работает — коротко" %}</summary>
+        <ol class="mt-2 space-y-1 list-decimal list-inside text-sm">
+            <li><b>{% tr "Стоп-факторы" %}</b> {% tr "проверяют клиента по отчёту КАТМ и данным МИБ. Каждый даёт «пройдено», «отказ» или «ручная проверка»." %}</li>
+            <li><b>{% tr "Ключевой" %}</b> {% tr "фактор отказывает без исключений. По" %} <b>{% tr "второстепенному" %}</b> {% tr "отказ может смягчить исключение." %}</li>
+            <li><b>{% tr "Исключения" %}</b> {% tr "заменяют результат фактора, например для постоянных клиентов." %}</li>
+            <li><b>{% tr "Итоговое решение" %}</b> {% tr "— первое подходящее по списку на вкладке «Итоговое решение»." %}</li>
+            <li>{% tr "Все правки делаются в" %} <b>{% tr "черновике" %}</b> {% tr "и начинают работать только после кнопки «Опубликовать». Перед публикацией загляните во вкладку «Проверка на прошлых заявках»." %}</li>
+        </ol>
+    </details>
+
+    <!-- Вкладки -->
+    <div class="flex p-1 bg-zinc-100 rounded-lg text-xs font-medium gap-1 flex-wrap">
+        {% for code, label in tabs %}
+        <a href="?tab={{ code }}" class="flex-1 py-2 px-2 rounded-md text-center {% if code == tab %}bg-white shadow-sm font-semibold text-zinc-900{% else %}text-zinc-500 hover:text-zinc-900{% endif %} transition-all">{{ label }}</a>
+        {% endfor %}
+    </div>
+
+    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+        {% if tab == 'rules' or tab == 'exceptions' or tab == 'verdicts' %}
+            {% include "rules/_items.html" %}
+        {% elif tab == 'sources' %}
+            {% include "rules/_sources.html" %}
+        {% elif tab == 'params' %}
+            {% include "rules/_params.html" %}
+        {% elif tab == 'compare' %}
+            {% include "rules/_compare.html" %}
+        {% elif tab == 'simulate' %}
+            {% include "rules/_simulate.html" %}
+        {% else %}
+            {% include "rules/_dicts.html" %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

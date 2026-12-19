@@ -1,0 +1,4 @@
+{% if status == 'published' %}<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border bg-emerald-50 text-emerald-700 border-emerald-200">{% tr "Опубликована" %}</span>
+{% elif status == 'draft' %}<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border bg-blue-50 text-blue-700 border-blue-200">{% tr "Черновик" %}</span>
+{% elif status == 'pending_review' %}<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border bg-amber-50 text-amber-700 border-amber-200">{% tr "На подтверждении" %}</span>
+{% else %}<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border bg-zinc-100 text-zinc-500 border-zinc-200">{% tr "В архиве" %}</span>{% endif %}

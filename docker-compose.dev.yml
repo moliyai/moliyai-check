@@ -1,0 +1,76 @@
+# Полный локальный стенд: своя база PostgreSQL, миграции, демо-данные, портал и воркер.
+# Запуск — ./start.sh (см. README, «Запуск одной командой»). На проде не использовать: DEBUG=1 и демо-пароли.
+name: aos-dev
+
+x-app: &app
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  environment: &app-env
+    DEBUG: "1"
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_NAME: aos
+    DB_USER: aos
+    DB_PASSWORD: aos
+  volumes:
+    - media:/app/media
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: aos
+      POSTGRES_USER: aos
+      POSTGRES_PASSWORD: aos
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PUBLIC_PORT:-5442}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aos -d aos"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Один раз при каждом запуске: миграции и демо-данные, потом выходит
+  init:
+    <<: *app
+    command: sh docker/init.sh
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  aos:
+    <<: *app
+    command: gunicorn --bind 0.0.0.0:9020 aos.wsgi:application
+    ports:
+      - "${APP_PORT:-9030}:9020"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    stop_grace_period: 130s
+    restart: unless-stopped
+
+  run_checks:
+    <<: *app
+    command: python manage.py run_checks
+    init: true
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:

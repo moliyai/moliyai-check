@@ -1,0 +1,32 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  aos:
+    build: .
+    command: gunicorn --bind 0.0.0.0:9020 aos.wsgi:application
+    volumes:
+      - ./media:/app/media
+    ports:
+      - "9020:9020"
+    stop_grace_period: 130s
+    env_file: .env
+    restart: always
+    logging: *logging
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  run_checks:
+    build: .
+    command: python manage.py run_checks
+    init: true
+    volumes:
+      - ./media:/app/media
+    env_file: .env
+    restart: always
+    logging: *logging
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -1,0 +1,27 @@
+{% extends "rules/_layout.html" %}
+{% block crumbs %}<span>/</span><span>{{ title }}</span>{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<form method="post" class="w-full max-w-3xl space-y-6">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="text-sm text-rose-600">{{ error }}</p>{% endfor %}
+    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm space-y-4">
+        <h2 class="text-sm font-semibold text-zinc-900">{% tr "Организация" %}</h2>
+        {% include "rules/_organization_fields.html" %}
+        {% include "rules/_field.html" with field=form.start %}
+    </div>
+    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm space-y-4">
+        <h2 class="text-sm font-semibold text-zinc-900">{% tr "Первый администратор организации" %}</h2>
+        <p class="text-xs text-zinc-500">{% tr "Он войдёт под этим логином, настроит стоп-факторы, добавит филиалы и модераторов. Передайте ему логин и пароль после подписания договора." %}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {% include "rules/_field.html" with field=form.admin_username %}
+            {% include "rules/_field.html" with field=form.admin_password %}
+            {% include "rules/_field.html" with field=form.admin_first_name %}
+            {% include "rules/_field.html" with field=form.admin_last_name %}
+        </div>
+    </div>
+    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm cursor-pointer">
+        <i data-lucide="building-2" class="w-4 h-4"></i> {% tr "Подключить организацию" %}
+    </button>
+</form>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% load static %}<!DOCTYPE html>
+<html lang="{{ t.lang_code|default:'ru' }}" class="h-full bg-zinc-50 antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ t.doc_title }}{% endblock %}</title>
+    <!-- Inter Font -->
+    <link href="{% static 'css/inter.css' %}" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <link href="{% static 'css/tailwind.css' %}" rel="stylesheet">
+    <link href="{% static 'css/extra.css' %}" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="{% static 'js/lucide.min.js' %}"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-full flex flex-col items-center justify-start p-4 sm:p-8 text-zinc-950">
+
+    <!-- Header -->
+    <header class="w-full max-w-7xl mb-8">
+        <div class="flex items-center justify-between gap-4 mb-3 flex-wrap">
+            {% block header_badge %}
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-600">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-zinc-800"></i> {{ t.portal_badge|default:"Портал верификации" }}
+            </div>
+            {% endblock %}
+
+            <!-- Right Controls: Profile / Nav, Logout & Language Switcher -->
+            <div class="flex items-center gap-2.5">
+                {% block nav_links %}
+                {% if request.user.is_authenticated %}
+                {% if is_auditor %}
+                <a href="{% url 'rules:audit' %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-200/70 transition-all">
+                    <i data-lucide="history" class="w-3.5 h-3.5 text-zinc-500"></i>
+                    <span>{{ t.nav_audit }}</span>
+                </a>
+                {% endif %}
+                {% if show_team_link %}
+                <a href="{% url 'team' %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-200/70 transition-all">
+                    <i data-lucide="users" class="w-3.5 h-3.5 text-zinc-500"></i>
+                    <span>{{ t.nav_team }}</span>
+                </a>
+                {% endif %}
+                {% if show_rules_link %}
+                <a href="{% url 'rules:index' %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-200/70 transition-all">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-zinc-500"></i>
+                    <span>{{ t.nav_rules|default:"Правила" }}</span>
+                </a>
+                {% endif %}
+                <!-- Profile Link -->
+                <a href="{% url 'profile' %}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-200/70 transition-all">
+                    <i data-lucide="user-circle" class="w-3.5 h-3.5 text-zinc-500"></i>
+                    <span>{{ request.user.get_full_name|default:request.user.username }}</span>
+                </a>
+                {% endif %}
+                {% endblock %}
+
+                {% if request.user.is_authenticated %}
+                <!-- Logout Form Button -->
+                <form method="post" action="{% url 'logout' %}" class="inline-flex m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700 hover:bg-rose-100 transition-all cursor-pointer" title="{{ t.logout|default:'Выйти' }}">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">{{ t.logout|default:"Выйти" }}</span>
+                    </button>
+                </form>
+                {% endif %}
+
+                <!-- Language Switcher: RU | UZ (Latin) | ЎЗ (Cyrillic) -->
+                <div class="inline-flex rounded-lg bg-zinc-100 p-1 border border-zinc-200 text-xs font-medium">
+                    <a href="?lang=ru{% block lang_extra_ru %}{% endblock %}" class="px-2.5 py-1 rounded-md transition-all {% if lang == 'ru' or not lang %}bg-white shadow-sm font-semibold text-zinc-900{% else %}text-zinc-500 hover:text-zinc-900{% endif %}">RU</a>
+                    <a href="?lang=uz_lat{% block lang_extra_uz_lat %}{% endblock %}" class="px-2.5 py-1 rounded-md transition-all {% if lang == 'uz_lat' %}bg-white shadow-sm font-semibold text-zinc-900{% else %}text-zinc-500 hover:text-zinc-900{% endif %}">UZ</a>
+                    <a href="?lang=uz_cyr{% block lang_extra_uz_cyr %}{% endblock %}" class="px-2.5 py-1 rounded-md transition-all {% if lang == 'uz_cyr' %}bg-white shadow-sm font-semibold text-zinc-900{% else %}text-zinc-500 hover:text-zinc-900{% endif %}">ЎЗ</a>
+                </div>
+            </div>
+        </div>
+
+        {% block header_title %}
+        <h1 class="text-3xl font-bold tracking-tight text-zinc-900">{{ t.header_title }}</h1>
+        <p class="text-sm text-zinc-500 mt-1">{{ t.header_subtitle }}</p>
+        {% endblock %}
+    </header>
+
+    {% if messages %}
+    <div class="w-full max-w-5xl mb-6 space-y-2">
+        {% for message in messages %}
+        <div class="flex items-center gap-2 p-3.5 rounded-xl border text-sm font-medium {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800{% elif message.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800{% else %}bg-zinc-100 border-zinc-200 text-zinc-800{% endif %}">
+            <i data-lucide="{% if message.tags == 'error' %}alert-circle{% elif message.tags == 'success' %}check-circle-2{% else %}info{% endif %}" class="w-4 h-4 shrink-0"></i>
+            <span>{{ message }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}
+    {% endblock %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        });
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

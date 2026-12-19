@@ -1,0 +1,4 @@
+{% if client_type %}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium {% if client_type == 'new' %}bg-sky-50 text-sky-700 border border-sky-200{% else %}bg-purple-50 text-purple-700 border border-purple-200{% endif %}">
+    <i data-lucide="{% if client_type == 'new' %}user-plus{% else %}user-check{% endif %}" class="w-3 h-3"></i>
+    <span>{% if client_type == 'new' %}{{ t.client_type_new }}{% else %}{{ t.client_type_old }}{% endif %}</span>
+</span>{% endif %}

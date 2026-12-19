@@ -1,0 +1,35 @@
+<p class="text-xs text-zinc-500 mb-4">{% tr "Одно значение в строке. Атрибуты — после « | », например:" %} <span class="font-mono">{% tr "Маъмурий жарима | group=admin" %}</span></p>
+<div class="space-y-4">
+    {% for d in dictionaries %}
+    <form method="post" action="{% url 'rules:dictionary_save' version.pk %}" class="p-4 rounded-lg border border-zinc-200 space-y-2">
+        {% csrf_token %}
+        <input type="hidden" name="code" value="{{ d.obj.code }}">
+        <div class="flex items-center gap-3 flex-wrap">
+            <span class="font-mono text-sm font-semibold text-zinc-900">{{ d.obj.code }}</span>
+            <span class="text-xs text-zinc-500 flex-1">{{ d.name }}</span>
+            <select name="match_mode" {% if not editable %}disabled{% endif %} class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white">
+                {% for value, label in match_modes %}<option value="{{ value }}" {% if value == d.obj.match_mode %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        <textarea name="items" rows="{{ d.obj.items.count|add:1 }}" {% if not editable %}disabled{% endif %} class="block w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-zinc-950">{{ d.text }}</textarea>
+        {% if editable %}
+        <div class="flex gap-2">
+            <button type="submit" name="action" value="save" class="px-2.5 py-1 rounded-md bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 cursor-pointer">{% tr "Сохранить" %}</button>
+            <button type="submit" name="action" value="delete" onclick="return confirm('{% filter escapejs %}{% tr "Удалить справочник?" %}{% endfilter %}')" class="px-2.5 py-1 rounded-md bg-white border border-zinc-200 text-xs font-medium text-zinc-600 hover:bg-zinc-100 cursor-pointer">{% tr "Удалить" %}</button>
+        </div>
+        {% endif %}
+    </form>
+    {% endfor %}
+    {% if editable %}
+    <form method="post" action="{% url 'rules:dictionary_save' version.pk %}" class="p-4 rounded-lg border border-dashed border-zinc-200 space-y-2">
+        {% csrf_token %}
+        <div class="flex items-center gap-3 flex-wrap">
+            <input type="text" name="code" placeholder="{% tr 'код_справочника' %}" required class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-56 font-mono">
+            <input type="text" name="name" placeholder="{% tr 'название' %}" class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white flex-1">
+            <select name="match_mode" class="text-xs py-1.5 px-2 rounded-lg border border-zinc-200 bg-white">{% for value, label in match_modes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+        </div>
+        <textarea name="items" rows="3" placeholder="{% tr 'значения, по одному в строке' %}" class="block w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-mono"></textarea>
+        <button type="submit" name="action" value="save" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 cursor-pointer"><i data-lucide="plus" class="w-3.5 h-3.5"></i> {% tr "Добавить справочник" %}</button>
+    </form>
+    {% endif %}
+</div>

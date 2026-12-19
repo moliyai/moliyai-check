@@ -1,0 +1,38 @@
+# Секреты передаются через env_file, в образ не попадают
+.env
+.env.*
+!.env.example
+
+# Не нужно для работы сервиса
+.git/
+.gitignore
+.claude/
+.idea/
+.vscode/
+.DS_Store
+**/__pycache__/
+**/*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+node_modules/
+*.log
+
+# Собирается в образе через collectstatic
+staticfiles/
+
+# Данные: загрузки и дампы живут вне образа
+media/
+backups/
+
+# Документация, видео и скрипты записи демо
+demo/
+docs/
+tools/
+README.md
+
+# Файлы запуска самого Docker
+Dockerfile
+.dockerignore
+docker-compose*.yml
+start.sh

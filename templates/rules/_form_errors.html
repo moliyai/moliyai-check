@@ -1,0 +1,9 @@
+{% if errors or form.errors %}
+<div class="w-full max-w-7xl mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 space-y-0.5">
+    {% for e in errors %}<p>{{ e }}</p>{% endfor %}
+    {% for field, errs in form.errors.items %}{% for e in errs %}<p>{{ field }}: {{ e }}</p>{% endfor %}{% endfor %}
+</div>
+{% endif %}
+{% if not editable %}
+<div class="w-full max-w-7xl mb-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-600">{% tr "Только просмотр: менять можно черновик, а у вас должна быть роль риск-администратора." %}</div>
+{% endif %}

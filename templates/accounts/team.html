@@ -1,0 +1,120 @@
+{% extends "rules/_layout.html" %}
+{% block title %}{% tr "Команда —" %} {{ organization.name }}{% endblock %}
+{% block crumbs %}<span>/</span><a href="{% url 'rules:organization' organization.code %}" class="hover:text-zinc-900">{{ organization.name }}</a><span>/</span><span>{% tr "Команда" %}</span>{% endblock %}
+{% block heading %}{% tr "Команда «" %}{{ organization.name }}»{% endblock %}
+{% block content %}
+<div class="w-full max-w-7xl space-y-6">
+    {% if new_key %}
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        <p class="font-semibold">{% tr "Ключ API «" %}{{ new_key.name }}{% tr "» — скопируйте сейчас, больше он не покажется:" %}</p>
+        <p class="font-mono mt-1 break-all select-all text-zinc-900">{{ new_key.key }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Пользователи -->
+    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm space-y-4">
+        <div>
+            <h2 class="text-base font-semibold text-zinc-900">{% tr "Пользователи" %}</h2>
+            <p class="text-xs text-zinc-500 mt-1"><b>{% tr "Администратор" %}</b> {% tr "настраивает стоп-факторы, филиалы и пользователей, видит проверки всех филиалов." %} <b>{% tr "Модератор" %}</b> {% tr "проверяет клиентов и видит проверки своего филиала." %} <b>{% tr "Аудитор" %}</b> {% tr "только читает журнал действий организации." %}</p>
+        </div>
+        <div class="divide-y divide-zinc-100">
+            {% for m in members %}
+            <details class="py-2.5">
+                <summary class="flex items-center gap-3 flex-wrap cursor-pointer">
+                    <span class="text-sm font-semibold text-zinc-900">{{ m.user.get_full_name|default:m.user.username }}</span>
+                    <span class="text-xs font-mono text-zinc-500">{{ m.user.username }}</span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border {% if m.role == 'admin' %}bg-purple-50 text-purple-700 border-purple-200{% elif m.role == 'auditor' %}bg-zinc-100 text-zinc-700 border-zinc-200{% else %}bg-blue-50 text-blue-700 border-blue-200{% endif %}">{{ m.get_role_display }}</span>
+                    {% if m.branch %}<span class="text-xs text-zinc-600">{{ m.branch.title }}</span>{% endif %}
+                    {% if not m.user.is_active %}<span class="text-xs text-rose-600">{% tr "доступ закрыт" %}</span>{% endif %}
+                    {% if m.user == request.user %}<span class="text-xs text-zinc-400">{% tr "это вы" %}</span>{% endif %}
+                </summary>
+                {% if m.user != request.user %}
+                <form method="post" action="" class="mt-3 p-3 rounded-lg bg-zinc-50 border border-zinc-200 flex items-end gap-3 flex-wrap">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="edit_user"><input type="hidden" name="id" value="{{ m.pk }}">
+                    <label class="text-xs text-zinc-600 flex flex-col gap-1">{% tr "Роль" %}
+                        <select name="role" class="text-sm py-1.5 px-2 rounded-lg border border-zinc-200 bg-white">
+                            {% for value, label in roles %}<option value="{{ value }}" {% if value == m.role %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label class="text-xs text-zinc-600 flex flex-col gap-1">{% tr "Филиал" %}
+                        <select name="branch" class="text-sm py-1.5 px-2 rounded-lg border border-zinc-200 bg-white">
+                            <option value="">{% tr "— без филиала —" %}</option>
+                            {% for b in branches %}<option value="{{ b.obj.pk }}" {% if b.obj.pk == m.branch_id %}selected{% endif %}>{{ b.obj.title }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label class="text-xs text-zinc-600 flex flex-col gap-1">{% tr "Новый пароль" %}
+                        <input type="password" name="password" autocomplete="new-password" placeholder="{% tr 'не менять' %}" class="text-sm py-1.5 px-2 rounded-lg border border-zinc-200 bg-white w-40">
+                    </label>
+                    <label class="text-sm text-zinc-700 flex items-center gap-1.5 cursor-pointer pb-1.5"><input type="checkbox" name="is_active" {% if m.user.is_active %}checked{% endif %} class="w-4 h-4 accent-zinc-900"> {% tr "доступ открыт" %}</label>
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 cursor-pointer">{% tr "Сохранить" %}</button>
+                </form>
+                {% endif %}
+            </details>
+            {% endfor %}
+        </div>
+        <form method="post" action="" class="p-4 rounded-lg border border-dashed border-zinc-300 space-y-3">
+            {% csrf_token %}<input type="hidden" name="action" value="add_user">
+            <p class="text-sm font-semibold text-zinc-900">{% tr "Добавить пользователя" %}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input type="text" name="username" required placeholder="{% tr 'логин' %}" autocomplete="off" class="text-sm py-2 px-3 rounded-lg border border-zinc-200 bg-white">
+                <input type="password" name="password" required placeholder="{% tr 'пароль (от 8 символов)' %}" autocomplete="new-password" class="text-sm py-2 px-3 rounded-lg border border-zinc-200 bg-white">
+                <select name="role" class="text-sm py-2 px-3 rounded-lg border border-zinc-200 bg-white">
+                    {% for value, label in roles %}<option value="{{ value }}" {% if value == 'moderator' %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <input type="text" name="first_name" placeholder="{% tr 'имя' %}" class="text-sm py-2 px-3 rounded-lg border border-zinc-200 bg-white">
+                <input type="text" name="last_name" placeholder="{% tr 'фамилия' %}" class="text-sm py-2 px-3 rounded-lg border border-zinc-200 bg-white">
+                <select name="branch" class="text-sm py-2 px-3 rounded-lg border border-zinc-200 bg-white">
+                    <option value="">{% tr "— филиал (обязательно для модератора) —" %}</option>
+                    {% for b in branches %}{% if b.obj.is_active %}<option value="{{ b.obj.pk }}">{{ b.obj.title }}</option>{% endif %}{% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 cursor-pointer"><i data-lucide="user-plus" class="w-3.5 h-3.5"></i> {% tr "Добавить" %}</button>
+        </form>
+    </div>
+
+    <!-- Филиалы -->
+    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm space-y-4">
+        <h2 class="text-base font-semibold text-zinc-900">{% tr "Филиалы" %}</h2>
+        <div class="divide-y divide-zinc-100">
+            {% for b in branches %}
+            <form method="post" action="" class="py-2 flex items-center gap-3 flex-wrap">
+                {% csrf_token %}<input type="hidden" name="action" value="edit_branch"><input type="hidden" name="id" value="{{ b.obj.pk }}">
+                <input type="text" name="title" value="{{ b.obj.title }}" class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white flex-1" style="min-width: 12rem">
+                <span class="text-xs text-zinc-500">{{ b.users }} {% tr "польз." %}</span>
+                <label class="text-xs text-zinc-700 flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="is_active" {% if b.obj.is_active %}checked{% endif %} class="w-4 h-4 accent-zinc-900"> {% tr "работает" %}</label>
+                <button type="submit" class="px-2.5 py-1 rounded-md bg-white border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-100 cursor-pointer">{% tr "Сохранить" %}</button>
+            </form>
+            {% empty %}<p class="py-4 text-sm text-zinc-500">{% tr "Филиалов пока нет — добавьте первый, чтобы завести модераторов." %}</p>{% endfor %}
+        </div>
+        <form method="post" action="" class="flex items-center gap-2 flex-wrap">
+            {% csrf_token %}<input type="hidden" name="action" value="add_branch">
+            <input type="text" name="title" required placeholder="{% tr 'название филиала' %}" class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-64">
+            <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 cursor-pointer"><i data-lucide="plus" class="w-3.5 h-3.5"></i> {% tr "Добавить филиал" %}</button>
+        </form>
+    </div>
+
+    <!-- API -->
+    <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm space-y-4">
+        <div>
+            <h2 class="text-base font-semibold text-zinc-900">{% tr "API-ключи" %}</h2>
+            <p class="text-xs text-zinc-500 mt-1">{% tr "Для системы заявок, которая отправляет проверки автоматически. Описание API:" %} <a href="{% url 'api:docs' %}" class="underline">/api/v1/docs/</a></p>
+        </div>
+        <div class="divide-y divide-zinc-100">
+            {% for k in api_clients %}
+            <form method="post" action="" class="py-2 flex items-center gap-3 flex-wrap">
+                {% csrf_token %}<input type="hidden" name="action" value="toggle_key"><input type="hidden" name="id" value="{{ k.pk }}">
+                <span class="text-sm text-zinc-900 flex-1">{{ k.name }} <span class="font-mono text-xs text-zinc-500">{{ k.key_prefix }}…</span></span>
+                <span class="text-xs text-zinc-500">{% if k.last_used_at %}{% tr "последний запрос" %} {{ k.last_used_at|date:"d.m.Y H:i" }}{% else %}{% tr "не использовался" %}{% endif %}</span>
+                <button type="submit" class="px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer {% if k.is_active %}bg-emerald-50 text-emerald-700 border-emerald-200{% else %}bg-zinc-100 text-zinc-500 border-zinc-200{% endif %}">{% if k.is_active %}{% tr "Работает — выключить" %}{% else %}{% tr "Выключен — включить" %}{% endif %}</button>
+            </form>
+            {% empty %}<p class="py-4 text-sm text-zinc-500">{% tr "Ключей нет" %}</p>{% endfor %}
+        </div>
+        <form method="post" action="" class="flex items-center gap-2 flex-wrap">
+            {% csrf_token %}<input type="hidden" name="action" value="add_key">
+            <input type="text" name="name" placeholder="{% tr 'для чего ключ, например «CRM заявок»' %}" class="text-sm py-1.5 px-2.5 rounded-lg border border-zinc-200 bg-white w-72">
+            <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 cursor-pointer"><i data-lucide="key-round" class="w-3.5 h-3.5"></i> {% tr "Выпустить ключ" %}</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

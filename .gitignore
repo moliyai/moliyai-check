@@ -1,0 +1,46 @@
+# Секреты: в репозитории только шаблон .env.example
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Django: собирается collectstatic; загрузки — PDF КАТМ с персональными данными
+staticfiles/
+media/
+
+# Дампы базы с данными клиентов
+backups/
+*.dump
+*.sql.gz
+
+# Видеоинструкции: большие файлы, GitHub не примет больше 100 МБ
+demo/*.mp4
+demo/*.mov
+
+# Frontend
+node_modules/
+
+# Логи
+*.log
+
+# Редакторы и ОС
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Локальные настройки Claude Code
+.claude/settings.local.json
+
+
+/tools
